@@ -1184,6 +1184,22 @@
             </div>
           </div>
 
+          <div class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p data-i18n="settings.backupTitle" class="text-xs font-bold text-alba-ink">Respaldo y Migración de Configuración</p>
+              <p data-i18n="settings.backupDesc" class="text-[11px] text-alba-ink-3">Exporta o importa tus ajustes, perfiles, diseño, orden de paneles, guardados y sermón (.JSON compatible con Daystar).</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5 shrink-0">
+              <button id="btnExportFullConfig" type="button" data-i18n="settings.exportConfigBtn" class="px-3 py-1.5 rounded-lg bg-alba-elevated border border-alba-border hover:bg-alba-hover text-xs font-semibold">
+                Exportar
+              </button>
+              <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-xs font-semibold">
+                <span data-i18n="settings.importConfigBtn">Importar</span>
+                <input autocomplete="off" id="importFullConfigInput" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+            </div>
+          </div>
+
           <div class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border flex items-center justify-between gap-3">
             <div>
               <p data-i18n="settings.resetDefaultsTitle" class="text-xs font-bold text-alba-ink">Restablecer valores de fábrica</p>

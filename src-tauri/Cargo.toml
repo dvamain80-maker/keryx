@@ -1,6 +1,6 @@
 [package]
 name = "keryx"
-version = "1.0.0"
+version = "1.0.1"
 description = "Keryx - Consola offline de estudio biblico, alabanzas y proyeccion"
 authors = ["Dante Medellin"]
 edition = "2021"

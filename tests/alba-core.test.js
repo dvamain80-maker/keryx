@@ -92,7 +92,7 @@ describe('Alba v1.0.0 — Regresiones de auditoría y rediseño', () => {
   });
 
   it('usa <dialog> nativos en modales y sidebar en Configuración', () => {
-    expect(APP_VERSION).toBe('1.0.0');
+    expect(APP_VERSION).toBe('1.0.1');
     const settingsDialog = document.getElementById('settingsModal');
     expect(settingsDialog.tagName).toBe('DIALOG');
 

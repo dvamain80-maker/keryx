@@ -1,10 +1,10 @@
 import { APP_VERSION } from '../config/constants.js';
 import { showAppConfirm } from '../core/dialogs.js';
-import { t } from '../core/i18n.js';
+import { setUiLanguage, t } from '../core/i18n.js';
 import { platform } from '../core/platform.js';
 import { defaultCornerStyle, defaultStageConfig, state } from '../core/state.js';
-import { saveLocal } from '../core/storage.js';
-import { closeDialogModal, escapeHtml, openDialogModal, showToast } from '../core/utils.js';
+import { applyConfigDataToState, buildConfigBackupObject, saveLocal } from '../core/storage.js';
+import { closeDialogModal, downloadJson, escapeHtml, openDialogModal, showToast } from '../core/utils.js';
 import {
   addManualMonitor,
   closeExternalProjector,
@@ -17,12 +17,13 @@ import {
   resolveTargetMonitor,
   toggleManualMonitor
 } from '../services/monitors.js';
-import { disableDemoData, enableDemoData, renderSettingsBibleList, updateDemoModeUI } from './bible.js';
-import { syncInterlinearSettingsCheckboxes } from './interlinear.js';
-import { resetSectionOrder } from './layout.js';
+import { disableDemoData, enableDemoData, renderChapterVerses, renderSavedVerses, renderSettingsBibleList, updateDemoModeUI } from './bible.js';
+import { applyInterlinearFontsToRoot, syncInterlinearSettingsCheckboxes } from './interlinear.js';
+import { applyPanelCollapseStates, applySectionOrder, resetSectionOrder } from './layout.js';
 import { startOnboardingTour } from './onboarding.js';
 import { renderPraise } from './praise.js';
 import { renderProfilesUI } from './profiles.js';
+import { renderHistory, renderPlaylist } from './sermon.js';
 import {
   openPrimaryFullscreen,
   pushStageSync,
@@ -223,6 +224,41 @@ export function bindSettingsEvents() {
   document.getElementById('btnDoneSettings')?.addEventListener('click', closeSettingsModal);
   document.querySelectorAll('.settings-tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => switchSettingsTab(btn.dataset.settingsTab));
+  });
+
+  document.getElementById('btnExportFullConfig')?.addEventListener('click', () => {
+    const backup = buildConfigBackupObject(state);
+    downloadJson(`keryx_config_v${APP_VERSION}.json`, backup);
+    showToast(`Configuración exportada (keryx_config_v${APP_VERSION}.json)`, 'success');
+  });
+
+  document.getElementById('importFullConfigInput')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const res = applyConfigDataToState(state, parsed);
+      applyUiTheme();
+      setUiLanguage(state.uiLanguage);
+      applySectionOrder();
+      applyPanelCollapseStates();
+      applyInterlinearFontsToRoot();
+      syncInterlinearSettingsCheckboxes();
+      syncStageControlsUI();
+      renderProfilesUI();
+      renderMonitorsList();
+      renderSavedVerses();
+      renderPlaylist();
+      renderHistory();
+      renderChapterVerses();
+      renderPraise();
+      renderStage();
+      showToast(`Configuración importada desde ${res.sourceApp} (${res.importedKeys.length} secciones)`, 'success');
+    } catch (err) {
+      showToast('No se pudo importar la configuración: ' + (err?.message || err), 'error');
+    }
   });
 
   document.getElementById('btnResetDefaults')?.addEventListener('click', async () => {

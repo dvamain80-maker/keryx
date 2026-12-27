@@ -1,5 +1,5 @@
 export const APP_NAME = 'Keryx';
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.0.1';
 
 export const STORAGE_KEY = 'alba_v1_state';
 export const SYNC_CHANNEL_NAME = 'alba_v1_sync';

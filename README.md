@@ -9,9 +9,17 @@
 </div>
 
 ## Funcionalidades principales
-### Biblia y lectura comparada
+### Biblia, interlineal y lectura comparada
 - **Proyección con un clic:** proyecta cualquier versículo directamente en la vista previa y en la pantalla externa.
 - **Comparación paralela:** lee y proyecta hasta **3 versiones simultáneamente** lado a lado.
+- **Modo Interlineal (AT y NT):**
+  - Alternable directamente dentro de la pestaña **Leer** para ver cada versículo con su texto original (hebreo **BHS** o griego koiné **SBLGNT**), número de Strong, morfología, transliteración opcional y glosa en español o inglés.
+  - **Proyección acoplada al toggle:** al activar la proyección con flujo interlineal desde *Configuración → Interlineal*, la navegación con **Anterior/Siguiente**, flechas del teclado, historial, **Buscar**, **Guardados** y **Estudio** conserva el flujo interlineal en vivo.
+  - **Tipografías offline personalizables:** 5 fuentes hebreas distintas (*Frank Ruhl Libre*, *David Libre*, *Cardo*, *Miriam Libre* y *Heebo*) y 4 griegas (*Gentium Plus*, *Cardo*, *EB Garamond* y *Noto Serif*), escalas independientes, separación, colores opcionales y vista previa en vivo.
+  - **Dirección del hebreo (AT):** configurable entre **Derecha → Izquierda (original)** e **Izquierda → Derecha (orden de lectura)**, respetando los controles de alineación/justificación de **Proyección**.
+- **Diccionario Strong bilingüe:**
+  - Lista paginada hebrea y griega con búsqueda sin acentos, definiciones completas sin truncar y listado de apariciones por libro con botón para regresar al versículo de origen.
+  - Información emergente al pasar el cursor sobre Strong, palabra original y morfología (adaptada al idioma ES/EN de la interfaz).
 - **Navegación rápida:** selectores de **Libro**, **Capítulo** y **Versículo** con filtro integrado, más historial de citas proyectadas.
 - **Selección múltiple (`Varios`):** selecciona varios versículos (o rangos con `Shift + clic`) para proyectarlos juntos o enviarlos al Estudio.
 - **Búsqueda inteligente:** búsqueda instantánea por cita (ej. `Juan 3:16`) o por palabra clave con filtro por libro.
@@ -51,7 +59,8 @@
 - **Tema Claro, Oscuro y Sistema** con cambio instantáneo.
 - **Interfaz bilingüe:** Español e Inglés intercambiables en vivo desde *Configuración → General* o el asistente inicial.
 - **Guía interactiva** de primeros pasos y asistente de configuración inicial.
-- **Persistencia local:** ajustes, bosquejos, Biblias importadas, perfiles y colecciones se guardan en el equipo (`localStorage` e `IndexedDB`).
+- **Persistencia y migración local:** ajustes, bosquejos, Biblias importadas, perfiles y colecciones se guardan en el equipo (`localStorage` e `IndexedDB`). Incluye **Exportar / Importar configuración (`.JSON`)** en *Configuración → General*, compatible también con respaldos de **Daystar**.
+- **Actualizaciones:** integración con *Tauri Updater* (GitHub Releases) e instalación manual desde archivo local.
 ## Atajos de teclado
 
 | Atajo | Acción |

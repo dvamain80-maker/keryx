@@ -1,4 +1,5 @@
 import {
+  APP_VERSION,
   DEFAULT_SECTION_ORDER,
   DEFAULT_SECTION_WEIGHTS,
   IDB_NAME,
@@ -82,77 +83,91 @@ function sanitizeSectionOrder(order) {
   return unique;
 }
 
+export function buildPersistablePayload(state) {
+  const stageCopy = { ...state.stage };
+  if (stageCopy.bgImageDataUrl && stageCopy.bgImageDataUrl.length > 400000) {
+    stageCopy.bgImageDataUrl = '';
+  }
+  return {
+    uiThemeMode: state.uiThemeMode,
+    uiLanguage: state.uiLanguage === 'en' ? 'en' : 'es',
+    sectionOrder: sanitizeSectionOrder(state.sectionOrder),
+    sectionWeights: state.sectionWeights,
+    collapsed: state.collapsed,
+    hiddenSections: state.hiddenSections,
+    activeStageTab: state.activeStageTab,
+    onboardingCompleted: Boolean(state.onboardingCompleted),
+    initialSetupCompleted: Boolean(state.initialSetupCompleted),
+    autoCheckUpdates: Boolean(state.autoCheckUpdates),
+    lastSeenVersion: String(state.lastSeenVersion || ''),
+    selectedVersionIds: state.selectedVersionIds,
+    configuredBiblePath: state.configuredBiblePath,
+    demoModeEnabled: Boolean(state.demoModeEnabled),
+    savedVerses: state.savedVerses,
+    history: state.history,
+    interlinear: state.interlinear
+      ? {
+          enabled: Boolean(state.interlinear.enabled),
+          projectWithInterlinear: Boolean(state.interlinear.projectWithInterlinear),
+          showStrong: state.interlinear.showStrong !== false,
+          showMorph: state.interlinear.showMorph !== false,
+          showTranslit: Boolean(state.interlinear.showTranslit),
+          showGloss: state.interlinear.showGloss !== false,
+          stageStyle: { ...defaultInterlinearStageStyle(), ...(state.interlinear.stageStyle || {}) }
+        }
+      : undefined,
+    praise: {
+      tracks: state.praise.tracks,
+      collections: state.praise.collections,
+      volume: state.praise.volume,
+      shuffle: state.praise.shuffle,
+      repeat: state.praise.repeat,
+      fadeSec: state.praise.fadeSec,
+      autoNext: state.praise.autoNext,
+      sort: state.praise.sort,
+      activeMode: state.praise.activeMode,
+      pptxDisplayMode: state.praise.pptxDisplayMode,
+      pptxViewFilter: state.praise.pptxViewFilter || 'all',
+      activePptxFolder: state.praise.activePptxFolder || '',
+      activePptxCollectionId: state.praise.activePptxCollectionId || '',
+      audioViewFilter: state.praise.audioViewFilter || 'all',
+      activeAudioFolder: state.praise.activeAudioFolder || '',
+      activeAudioCollectionId: state.praise.activeAudioCollectionId || ''
+    },
+    screensaver: {
+      source: state.screensaver.source,
+      book: state.screensaver.book || '',
+      order: state.screensaver.order || 'random',
+      intervalSec: state.screensaver.intervalSec
+    },
+    playlist: state.playlist,
+    sermon: state.sermon,
+    stage: stageCopy,
+    customBgPresets: state.customBgPresets,
+    projectionProfiles: state.projectionProfiles,
+    activeProfileId: state.activeProfileId,
+    monitors: {
+      mode: state.monitors.mode,
+      sameScreenMode: state.monitors.sameScreenMode === 'fullscreen' ? 'fullscreen' : 'windowed',
+      selectedId: state.monitors.selectedId,
+      manual: state.monitors.manual
+    }
+  };
+}
+
+export function buildConfigBackupObject(state) {
+  return {
+    app: 'keryx',
+    format: 'keryx-config',
+    version: APP_VERSION,
+    exportedAt: new Date().toISOString(),
+    state: buildPersistablePayload(state)
+  };
+}
+
 function persistStateNow(state) {
   try {
-    const stageCopy = { ...state.stage };
-    if (stageCopy.bgImageDataUrl && stageCopy.bgImageDataUrl.length > 400000) {
-      stageCopy.bgImageDataUrl = '';
-    }
-    const payload = {
-      uiThemeMode: state.uiThemeMode,
-      uiLanguage: state.uiLanguage === 'en' ? 'en' : 'es',
-      sectionOrder: sanitizeSectionOrder(state.sectionOrder),
-      sectionWeights: state.sectionWeights,
-      collapsed: state.collapsed,
-      hiddenSections: state.hiddenSections,
-      activeStageTab: state.activeStageTab,
-      onboardingCompleted: Boolean(state.onboardingCompleted),
-      initialSetupCompleted: Boolean(state.initialSetupCompleted),
-      autoCheckUpdates: Boolean(state.autoCheckUpdates),
-      lastSeenVersion: String(state.lastSeenVersion || ''),
-      selectedVersionIds: state.selectedVersionIds,
-      configuredBiblePath: state.configuredBiblePath,
-      demoModeEnabled: Boolean(state.demoModeEnabled),
-      savedVerses: state.savedVerses,
-      history: state.history,
-      interlinear: state.interlinear
-        ? {
-            enabled: Boolean(state.interlinear.enabled),
-            projectWithInterlinear: Boolean(state.interlinear.projectWithInterlinear),
-            showStrong: state.interlinear.showStrong !== false,
-            showMorph: state.interlinear.showMorph !== false,
-            showTranslit: Boolean(state.interlinear.showTranslit),
-            showGloss: state.interlinear.showGloss !== false,
-            stageStyle: { ...defaultInterlinearStageStyle(), ...(state.interlinear.stageStyle || {}) }
-          }
-        : undefined,
-      praise: {
-        tracks: state.praise.tracks,
-        collections: state.praise.collections,
-        volume: state.praise.volume,
-        shuffle: state.praise.shuffle,
-        repeat: state.praise.repeat,
-        fadeSec: state.praise.fadeSec,
-        autoNext: state.praise.autoNext,
-        sort: state.praise.sort,
-        activeMode: state.praise.activeMode,
-        pptxDisplayMode: state.praise.pptxDisplayMode,
-        pptxViewFilter: state.praise.pptxViewFilter || 'all',
-        activePptxFolder: state.praise.activePptxFolder || '',
-        activePptxCollectionId: state.praise.activePptxCollectionId || '',
-        audioViewFilter: state.praise.audioViewFilter || 'all',
-        activeAudioFolder: state.praise.activeAudioFolder || '',
-        activeAudioCollectionId: state.praise.activeAudioCollectionId || ''
-      },
-      screensaver: {
-        source: state.screensaver.source,
-        book: state.screensaver.book || '',
-        order: state.screensaver.order || 'random',
-        intervalSec: state.screensaver.intervalSec
-      },
-      playlist: state.playlist,
-      sermon: state.sermon,
-      stage: stageCopy,
-      customBgPresets: state.customBgPresets,
-      projectionProfiles: state.projectionProfiles,
-      activeProfileId: state.activeProfileId,
-      monitors: {
-        mode: state.monitors.mode,
-        sameScreenMode: state.monitors.sameScreenMode === 'fullscreen' ? 'fullscreen' : 'windowed',
-        selectedId: state.monitors.selectedId,
-        manual: state.monitors.manual
-      }
-    };
+    const payload = buildPersistablePayload(state);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     const lbl = document.getElementById('notesSavedLabel');
     if (lbl) {
@@ -187,11 +202,8 @@ export function saveLocal(state, opts = {}) {
   }, 160);
 }
 
-export function loadLocal(state) {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
-    const data = JSON.parse(raw);
+export function applyLoadedDataToState(state, data) {
+  if (!data || typeof data !== 'object') return false;
 
     if (data.uiThemeMode) state.uiThemeMode = data.uiThemeMode;
     if (data.uiLanguage === 'en' || data.uiLanguage === 'es') state.uiLanguage = data.uiLanguage;
@@ -341,7 +353,56 @@ export function loadLocal(state) {
       state.monitors.selectedId = data.monitors.selectedId || null;
       state.monitors.manual = Array.isArray(data.monitors.manual) ? data.monitors.manual : [];
     }
+  return true;
+}
+
+export function loadLocal(state) {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    applyLoadedDataToState(state, data);
   } catch {
     // Ignorar datos corruptos
   }
+}
+
+export function applyConfigDataToState(state, rawData) {
+  if (!rawData || typeof rawData !== 'object' || Array.isArray(rawData)) {
+    throw new Error('El archivo de configuración no es un JSON válido.');
+  }
+  const source =
+    rawData.state && typeof rawData.state === 'object' && !Array.isArray(rawData.state)
+      ? rawData.state
+      : rawData.alba_v1_state && typeof rawData.alba_v1_state === 'object'
+        ? rawData.alba_v1_state
+        : rawData;
+
+  const knownKeys = [
+    'uiThemeMode',
+    'uiLanguage',
+    'sectionOrder',
+    'stage',
+    'projectionProfiles',
+    'customBgPresets',
+    'monitors',
+    'savedVerses',
+    'history',
+    'sermon',
+    'playlist',
+    'screensaver',
+    'praise',
+    'interlinear',
+    'selectedVersionIds'
+  ];
+  const matched = knownKeys.filter((k) => k in source);
+  if (matched.length === 0) {
+    throw new Error('No se encontraron datos de configuración compatibles con Keryx o Daystar.');
+  }
+  applyLoadedDataToState(state, source);
+  flushSaveLocal(state);
+  return {
+    sourceApp: rawData.app === 'keryx' ? 'Keryx' : 'Daystar / respaldo',
+    importedKeys: matched
+  };
 }

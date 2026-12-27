@@ -11,6 +11,7 @@ import {
 } from '../src/modules/bible.js';
 import { TOUR_STEPS } from '../src/modules/onboarding.js';
 import { state } from '../src/core/state.js';
+import { applyConfigDataToState, buildConfigBackupObject } from '../src/core/storage.js';
 import { buildStageTextHtml, renderStageIntoDom } from '../src/modules/stageRenderer.js';
 
 describe('Keryx polish regressions', () => {
@@ -253,5 +254,45 @@ describe('Keryx polish regressions', () => {
     state.history = prevHist;
     state.bibleHistoryIndex = prevHistIdx;
     state.interlinear = prevIl;
+  });
+
+  it('exports Keryx config and imports both Keryx and Daystar config formats', () => {
+    const prevFont = state.stage.fontFamily;
+    const prevTheme = state.uiThemeMode;
+    const prevSaved = [...state.savedVerses];
+
+    const backup = buildConfigBackupObject(state);
+    expect(backup.app).toBe('keryx');
+    expect(backup.format).toBe('keryx-config');
+    expect(backup.state).toBeTruthy();
+
+    // Keryx backup format
+    const keryxImport = {
+      ...backup,
+      state: { ...backup.state, uiThemeMode: 'dark', stage: { ...backup.state.stage, fontFamily: 'lora' } }
+    };
+    const r1 = applyConfigDataToState(state, keryxImport);
+    expect(r1.sourceApp).toBe('Keryx');
+    expect(state.uiThemeMode).toBe('dark');
+    expect(state.stage.fontFamily).toBe('lora');
+
+    // Daystar raw/legacy localStorage format
+    const daystarImport = {
+      alba_v1_state: {
+        uiThemeMode: 'light',
+        savedVerses: [{ reference: 'Salmos 23:1', text: 'Jehová es mi pastor.' }]
+      }
+    };
+    const r2 = applyConfigDataToState(state, daystarImport);
+    expect(r2.sourceApp).toContain('Daystar');
+    expect(state.uiThemeMode).toBe('light');
+    expect(state.savedVerses[0].reference).toBe('Salmos 23:1');
+
+    // Rejects incompatible JSON
+    expect(() => applyConfigDataToState(state, { foo: 'bar' })).toThrow();
+
+    state.stage.fontFamily = prevFont;
+    state.uiThemeMode = prevTheme;
+    state.savedVerses = prevSaved;
   });
 });

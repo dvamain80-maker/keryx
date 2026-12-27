@@ -361,6 +361,10 @@ export const TRANSLATIONS = {
     'settings.demoEnableBtn': 'Activar demo',
     'settings.demoDisableBtn': 'Desactivar demo',
     'settings.resetDefaultsTitle': 'Restablecer valores de fábrica',
+    'settings.backupTitle': 'Respaldo y Migración de Configuración',
+    'settings.backupDesc': 'Exporta o importa tus ajustes, perfiles, diseño, orden de paneles, guardados y sermón (.JSON compatible con Daystar).',
+    'settings.exportConfigBtn': 'Exportar',
+    'settings.importConfigBtn': 'Importar',
     'settings.resetDefaultsDesc': 'Vuelve a los valores iniciales de proyección, aspecto y tema.',
     'settings.resetDefaultsBtn': 'Restablecer',
 
@@ -935,6 +939,10 @@ export const TRANSLATIONS = {
     'settings.demoEnableBtn': 'Enable demo',
     'settings.demoDisableBtn': 'Disable demo',
     'settings.resetDefaultsTitle': 'Restore factory defaults',
+    'settings.backupTitle': 'Configuration Backup & Migration',
+    'settings.backupDesc': 'Export or import your settings, profiles, layout, stage design, saved verses, and sermon (.JSON compatible with Daystar).',
+    'settings.exportConfigBtn': 'Export',
+    'settings.importConfigBtn': 'Import',
     'settings.resetDefaultsDesc': 'Reset stage, aspect ratio, and theme settings.',
     'settings.resetDefaultsBtn': 'Reset',
 
