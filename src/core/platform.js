@@ -50,12 +50,13 @@ export const platform = {
         left: Number(m.left ?? m.x ?? 0),
         top: Number(m.top ?? m.y ?? 0),
         isPrimary: Boolean(m.isPrimary ?? m.is_primary),
+        isCurrentWindow: Boolean(m.isCurrentWindow ?? m.is_current_window),
         scaleFactor
       };
     });
   },
 
-  async openProjector(monitor, url = 'projector.html') {
+  async openProjector(monitor, url = 'projector.html', { fullscreen = true } = {}) {
     if (isTauri()) {
       try {
         const bounds = await tauriInvoke('open_projector_window', {
@@ -65,7 +66,7 @@ export const platform = {
           y: Math.round(monitor.top || 0),
           width: Math.round(monitor.width || 1280),
           height: Math.round(monitor.height || 720),
-          fullscreen: true,
+          fullscreen: Boolean(fullscreen),
           monitorId: monitor.id || null
         });
         nativeProjectorOpen = true;
@@ -77,10 +78,12 @@ export const platform = {
       }
     }
 
-    const left = Math.round(monitor.left ?? 100);
-    const top = Math.round(monitor.top ?? 60);
-    const width = Math.max(640, Math.round(monitor.width || 1280));
-    const height = Math.max(400, Math.round(monitor.height || 720));
+    const reqW = fullscreen ? Math.min(1440, Math.round(monitor.width || 1280)) : Math.min(960, Math.round((monitor.width || 1280) * 0.75));
+    const reqH = fullscreen ? Math.min(900, Math.round(monitor.height || 720)) : Math.round((reqW * 9) / 16);
+    const left = Math.round((monitor.left ?? 100) + Math.max(0, ((monitor.width || 1280) - reqW) / 2));
+    const top = Math.round((monitor.top ?? 60) + Math.max(0, ((monitor.height || 720) - reqH) / 2));
+    const width = Math.max(640, reqW);
+    const height = Math.max(360, reqH);
 
     if (webProjectorWindow && !webProjectorWindow.closed) {
       try {
@@ -262,6 +265,20 @@ export const platform = {
     return tauriInvoke('launch_installer_and_exit', { path: filePath });
   },
 
+  async openExternalUrl(url) {
+    const target = String(url || '').trim();
+    if (!target.startsWith('https://')) {
+      throw new Error('Solo se permiten enlaces HTTPS.');
+    }
+    if (!isTauri()) {
+      if (typeof window !== 'undefined' && typeof window.open === 'function') {
+        window.open(target, '_blank', 'noopener,noreferrer');
+      }
+      return;
+    }
+    return tauriInvoke('open_external_url', { url: target });
+  },
+
   async checkOnlineUpdate() {
     if (!isTauri()) {
       return { unsupported: true, update: null };
@@ -309,5 +326,25 @@ export const platform = {
     }
     const list = await tauriInvoke('list_bundled_bibles');
     return Array.isArray(list) ? list : [];
+  },
+
+  async readBundledInterlinear(fileName) {
+    const safe = String(fileName || '').trim();
+    if (!safe || safe.includes('..') || safe.includes('/') || safe.includes('\\')) return null;
+    if (!isTauri()) {
+      if (typeof fetch !== 'function') return null;
+      try {
+        const res = await fetch(`./interlinear/${safe}`);
+        if (!res.ok) return null;
+        return await res.text();
+      } catch {
+        return null;
+      }
+    }
+    try {
+      return await tauriInvoke('read_bundled_interlinear_file', { fileName: safe });
+    } catch {
+      return null;
+    }
   }
 };

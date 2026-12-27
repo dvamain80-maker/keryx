@@ -2,13 +2,16 @@ import './styles/fonts.css';
 import './styles/main.css';
 
 import {
+  APP_VERSION,
   ICON_EXTERNAL,
   ICON_FULLSCREEN,
   ICON_REFRESH,
   ICON_SETTINGS
 } from './config/constants.js';
-import { enhanceAllCustomControls } from './core/customControls.js';
+import { enhanceAllCustomControls, syncAllCustomControls } from './core/customControls.js';
 import { closeActiveAppDialog } from './core/dialogs.js';
+import { applyTranslationsToDom, bindLanguageEvents, setLanguageChangeHook, t } from './core/i18n.js';
+import { platform } from './core/platform.js';
 import { state } from './core/state.js';
 import { flushSaveLocal, loadLocal, saveLocal } from './core/storage.js';
 import { closeAnimatedEl, closeFloatingMenu, escapeHtml, isDialogOpen, openAnimatedEl, rafThrottle, showToast } from './core/utils.js';
@@ -30,23 +33,53 @@ import { initMainSync } from './services/sync.js';
 import {
   bindBibleEvents,
   getActiveVersions,
+  getPrimaryVerseText,
   getProjectionSlide,
+  getVersionVerseText,
   loadSavedBiblesOnBoot,
   navigateBibleVerse,
   openVerseInReadTab,
   renderBibleTabs,
   renderChapterVerses,
   renderDualVersionSelects,
+  renderMultiVerseBar,
   renderSavedVerses,
   renderVersionSelectorBar,
+  resolveVerseSlideForLive,
   setBibleOpenSettingsHook,
   setBibleRefreshHook,
+  syncLiveSlideWithInterlinearMode,
   updateBibleHistoryButtons,
   updateDemoModeUI,
   updateLocationLabels
 } from './modules/bible.js';
-import { applyPanelCollapseStates, applySectionOrder, bindLayoutEvents } from './modules/layout.js';
-import { bindOnboardingEvents, closeOnboardingTour, maybeStartFirstRunTour } from './modules/onboarding.js';
+import {
+  bindInterlinearEvents,
+  ensureInterlinearBookLoaded,
+  loadCustomInterlinearFromIdb,
+  loadInterlinearManifest,
+  syncInterlinearSettingsCheckboxes
+} from './modules/interlinear.js';
+import {
+  bindStrongDictEvents,
+  ensureFullStrongLexiconLoaded,
+  loadCustomStrongLexiconFromIdb,
+  openStrongEntry,
+  renderStrongDictionaryView
+} from './modules/strongDict.js';
+import {
+  applyPanelCollapseStates,
+  applySectionOrder,
+  bindLayoutEvents,
+  renderSectionOrderSettings,
+  syncHeaderSectionChips
+} from './modules/layout.js';
+import {
+  bindOnboardingEvents,
+  closeOnboardingTour,
+  maybeStartFirstRunTour,
+  setOnboardingHooks
+} from './modules/onboarding.js';
 import {
   bindPraiseEvents,
   loadPptxLibraryFromIdb,
@@ -56,6 +89,7 @@ import {
 } from './modules/praise.js';
 import { applyDefaultProfileOnBoot, bindProfileEvents, renderProfilesUI } from './modules/profiles.js';
 import {
+  addSlideToPlaylist,
   bindSermonEvents,
   closeSlideModal,
   projectSlideLive,
@@ -65,6 +99,7 @@ import {
   selectPlaylistSlide,
   setHistoryChangedHook,
   setHistoryNavigateHook,
+  setResolveLiveSlideHook,
   setSermonSlideActivatedHook
 } from './modules/sermon.js';
 import {
@@ -115,11 +150,11 @@ function updatePresentButtonUI() {
   const presenting = isPresentingProjector();
   if (tag) {
     if (presenting) {
-      tag.textContent = 'Abriendo...';
+      tag.textContent = t('header.presentOpening');
     } else if (state.monitors.mode === 'auto') {
-      tag.textContent = target.isPrimary ? 'Auto: 1º' : 'Auto: 2º';
+      tag.textContent = target.isPrimary ? t('header.presentAuto1') : t('header.presentAuto2');
     } else {
-      tag.textContent = target.isPrimary ? '1º Pant.' : '2º Pant.';
+      tag.textContent = target.isPrimary ? t('header.presentScr1') : t('header.presentScr2');
     }
   }
   if (btn) {
@@ -191,10 +226,10 @@ function renderPresentDropdown() {
 
   menu.appendChild(
     makeItem({
-      title: 'Automático (preferir secundario)',
-      subtitle: `Usará: ${resolved.label}`,
+      title: t('presentMenu.autoTitle'),
+      subtitle: t('presentMenu.autoSub', { label: resolved.label }),
       active: isAuto,
-      badge: isAuto ? 'Activo' : 'Auto',
+      badge: isAuto ? t('monitors.active') : 'Auto',
       onClick: async () => {
         state.monitors.mode = 'auto';
         state.monitors.selectedId = null;
@@ -210,14 +245,39 @@ function renderPresentDropdown() {
   div1.className = 'my-1 border-t border-alba-border';
   menu.appendChild(div1);
 
+  // Toggle Ventana / Pantalla completa al presentar en la misma pantalla
+  const modeWrap = document.createElement('div');
+  modeWrap.className = 'px-1.5 py-1 space-y-1';
+  const curMode = state.monitors.sameScreenMode === 'fullscreen' ? 'fullscreen' : 'windowed';
+  modeWrap.innerHTML = `
+    <span class="block px-1 text-[10px] font-bold uppercase tracking-wider text-alba-ink-3">${escapeHtml(t('monitors.sameScreenLabel'))}</span>
+    <div class="flex bg-alba-inset p-0.5 rounded-lg gap-0.5">
+      <button type="button" data-same-screen-mode="windowed" class="flex-1 px-2 py-1 rounded-md text-[10px] font-semibold transition ${curMode === 'windowed' ? 'bg-alba-elevated text-alba-ink shadow-sm' : 'text-alba-ink-3 hover:text-alba-ink'}">${escapeHtml(t('monitors.sameScreenWindowed'))}</button>
+      <button type="button" data-same-screen-mode="fullscreen" class="flex-1 px-2 py-1 rounded-md text-[10px] font-semibold transition ${curMode === 'fullscreen' ? 'bg-alba-elevated text-alba-ink shadow-sm' : 'text-alba-ink-3 hover:text-alba-ink'}">${escapeHtml(t('monitors.sameScreenFullscreen'))}</button>
+    </div>
+  `;
+  modeWrap.querySelectorAll('[data-same-screen-mode]').forEach((b) => {
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.monitors.sameScreenMode = b.dataset.sameScreenMode === 'fullscreen' ? 'fullscreen' : 'windowed';
+      saveLocal(state);
+      renderPresentDropdown();
+    });
+  });
+  menu.appendChild(modeWrap);
+
+  const divMode = document.createElement('div');
+  divMode.className = 'my-1 border-t border-alba-border';
+  menu.appendChild(divMode);
+
   const hdr = document.createElement('p');
   hdr.className = 'px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-alba-ink-3';
-  hdr.textContent = 'Pantallas (clic selecciona y presenta)';
+  hdr.textContent = t('presentMenu.screensHeading');
   menu.appendChild(hdr);
 
   all.forEach((scr) => {
     const active = state.monitors.mode === 'manual' && state.monitors.selectedId === scr.id;
-    const badge = scr.isPrimary ? 'Principal' : scr.source === 'manual' ? 'Manual' : 'Secundario';
+    const badge = scr.isPrimary ? t('monitors.primary') : scr.source === 'manual' ? t('monitors.manual') : t('monitors.secondary');
     menu.appendChild(
       makeItem({
         title: scr.label,
@@ -246,7 +306,7 @@ function renderPresentDropdown() {
   if (state.monitors.externalOpen) {
     menu.appendChild(
       makeItem({
-        title: 'Enfocar ventana del proyector',
+        title: t('presentMenu.focusProjector'),
         subtitle: '',
         active: false,
         badgeHtml: ICON_EXTERNAL,
@@ -258,7 +318,7 @@ function renderPresentDropdown() {
     );
     menu.appendChild(
       makeItem({
-        title: 'Pantalla completa en proyector',
+        title: t('presentMenu.fullscreenProjector'),
         subtitle: '',
         active: false,
         badgeHtml: ICON_FULLSCREEN,
@@ -272,8 +332,8 @@ function renderPresentDropdown() {
 
   menu.appendChild(
     makeItem({
-      title: isDetectingMonitors() ? 'Detectando pantallas...' : 'Detectar pantallas',
-      subtitle: 'Actualizar e identificar pantallas',
+      title: isDetectingMonitors() ? t('settings.detectingScreens') : t('settings.detectScreens'),
+      subtitle: t('presentMenu.detectSubtitle'),
       active: false,
       badgeHtml: ICON_REFRESH,
       onClick: async () => {
@@ -296,8 +356,8 @@ function renderPresentDropdown() {
 
   menu.appendChild(
     makeItem({
-      title: 'Configurar pantalla manualmente…',
-      subtitle: 'Definir posición y resolución de proyector',
+      title: t('presentMenu.manualConfig'),
+      subtitle: t('presentMenu.manualConfigSub'),
       active: false,
       badgeHtml: ICON_SETTINGS,
       onClick: () => {
@@ -310,6 +370,9 @@ function renderPresentDropdown() {
 
 async function triggerPresent() {
   if (isPresentingProjector()) return;
+  if (platform.isDesktopNative()) {
+    await detectMonitorsPassive();
+  }
   const target = resolveTargetMonitor();
   const promise = presentOnTarget(target, {
     openPrimaryFullscreen,
@@ -629,14 +692,18 @@ function bindStageControls() {
 
   // Controles de pantalla completa local y Split Button Presentar
   document.getElementById('btnStartPresent')?.addEventListener('click', triggerPresent);
-  document.getElementById('btnPresentDropdown')?.addEventListener('click', (e) => {
+  document.getElementById('btnPresentDropdown')?.addEventListener('click', async (e) => {
     e.stopPropagation();
+    const btn = e.currentTarget;
     const menu = document.getElementById('presentDropdownMenu');
     const isHidden = menu?.classList.contains('hidden');
     if (isHidden) {
+      if (platform.isDesktopNative()) {
+        await detectMonitorsPassive();
+      }
       renderPresentDropdown();
       openAnimatedEl(menu);
-      e.currentTarget.setAttribute('aria-expanded', 'true');
+      btn?.setAttribute('aria-expanded', 'true');
     } else {
       closePresentDropdown();
     }
@@ -724,6 +791,16 @@ async function init() {
   await applyDefaultProfileOnBoot();
   await loadPptxLibraryFromIdb();
   await loadSavedBiblesOnBoot();
+  await loadCustomInterlinearFromIdb();
+  await loadCustomStrongLexiconFromIdb();
+  loadInterlinearManifest().then((m) => {
+    if (!m) return;
+    ensureInterlinearBookLoaded(state.selectedBook || state.interlinear.book).then(() => {
+      if (state.interlinear?.enabled) renderChapterVerses();
+    });
+    ensureFullStrongLexiconLoaded('H').then(() => renderStrongDictionaryView());
+    ensureFullStrongLexiconLoaded('G').then(() => renderStrongDictionaryView());
+  });
 
   // Conectar hooks entre módulos
   setStageHooks({
@@ -741,6 +818,9 @@ async function init() {
     state.bibleHistoryIndex = 0;
     updateBibleHistoryButtons();
   });
+  setResolveLiveSlideHook((target, slide) =>
+    resolveVerseSlideForLive(target, slide, { navSource: state.activeNavSource })
+  );
   setHistoryNavigateHook((target, slide) => {
     if (target?.book && target?.chapter && target?.verse != null) {
       if (state.hiddenSections?.bible || state.collapsed?.bible) {
@@ -756,7 +836,10 @@ async function init() {
   });
   setPraiseOpenSettingsHook((tab) => openSettingsModal(tab));
   setBibleOpenSettingsHook((tab) => openSettingsModal(tab));
-  setBibleRefreshHook(() => renderScreensaverBookOptions());
+  setBibleRefreshHook(() => {
+    renderScreensaverBookOptions();
+    renderChapterVerses();
+  });
   setMonitorChangeHandler(() => {
     updatePresentButtonUI();
     renderMonitorsList();
@@ -777,7 +860,32 @@ async function init() {
   });
 
   applyUiTheme();
+  applyTranslationsToDom();
   applySectionOrder();
+
+  setLanguageChangeHook(() => {
+    syncHeaderSectionChips();
+    renderSectionOrderSettings();
+    updateTimerHeaderUI();
+    updateTimerProjectionButtonUI();
+    syncFreezeButtonUI();
+    updatePresentButtonUI();
+    renderMonitorsList();
+    renderChapterVerses();
+    renderStrongDictionaryView();
+    syncInterlinearSettingsCheckboxes();
+    renderPlaylist();
+    renderHistory();
+    updateLocationLabels();
+    renderMultiVerseBar();
+    updateDemoModeUI();
+    renderStage();
+    syncStageControlsUI();
+    renderPraise();
+    syncAllCustomControls();
+    const verEl = document.getElementById('cfgAppVersionLabel');
+    if (verEl) verEl.textContent = t('settings.versionLabel', { version: APP_VERSION });
+  });
 
   const titleInput = document.getElementById('sermonTitleInput');
   const notesInput = document.getElementById('sermonNotesTextarea');
@@ -790,6 +898,8 @@ async function init() {
   renderVersionSelectorBar();
   updateLocationLabels();
   renderChapterVerses();
+  syncInterlinearSettingsCheckboxes();
+  renderStrongDictionaryView();
   renderSavedVerses();
   renderPlaylist();
   renderBgPresets();
@@ -812,8 +922,56 @@ async function init() {
   updatePresentButtonUI();
 
   bindThemeEvents();
+  bindLanguageEvents();
   bindLayoutEvents();
   bindBibleEvents();
+  bindInterlinearEvents({
+    onProjectSlide: (sl, opts) => projectSlideLive(sl, opts),
+    onAddSlide: (sl) => addSlideToPlaylist(sl),
+    getAvailableVersions: () => state.versions || [],
+    getVersionVerseText: (ver, b, c, v) => getVersionVerseText(ver, b, c, v),
+    getTranslationText: (b, c, v) => getPrimaryVerseText(b, c, v),
+    onOpenStrongDict: (code, ctx) => openStrongEntry(code, { fromInterlinear: ctx }),
+    onRenderRead: () => {
+      renderChapterVerses();
+      if (!syncLiveSlideWithInterlinearMode() && state.liveSlide?.type === 'interlinear') {
+        state.liveSlide.interlinear = {
+          ...state.liveSlide.interlinear,
+          showStrong: state.interlinear.showStrong !== false,
+          showMorph: state.interlinear.showMorph !== false,
+          showTranslit: Boolean(state.interlinear.showTranslit),
+          showGloss: state.interlinear.showGloss !== false,
+          stageStyle: { ...state.interlinear.stageStyle }
+        };
+        renderStage();
+      }
+    }
+  });
+  bindStrongDictEvents({
+    onProjectSlide: (sl, opts) => projectSlideLive(sl, opts),
+    onAddSlide: (sl) => addSlideToPlaylist(sl),
+    getPrimaryVerseText: (b, c, v) => getPrimaryVerseText(b, c, v),
+    onActivateStrongTab: () => renderBibleTabs(),
+    onJumpToInterlinearVerse: async (target) => {
+      if (target?.book) {
+        state.interlinear.enabled = true;
+        openVerseInReadTab(target.book, target.chapter || '1', target.verse || 1, { project: false });
+      }
+      renderBibleTabs();
+    },
+    onBackToInterlinear: async (ctx) => {
+      if (ctx?.book) {
+        state.interlinear.enabled = true;
+        openVerseInReadTab(ctx.book, ctx.chapter || '1', ctx.verse || 1, { project: false });
+      }
+      renderBibleTabs();
+    }
+  });
+
+  document.getElementById('btnOpenGithubRepo')?.addEventListener('click', (e) => {
+    const url = e.currentTarget?.dataset?.url || 'https://github.com/dvamain80-maker/keryx';
+    platform.openExternalUrl(url).catch(() => {});
+  });
   bindSermonEvents();
   bindPraiseEvents();
   bindTimerEvents();
@@ -822,6 +980,21 @@ async function init() {
   bindUpdaterEvents();
   bindStageControls();
   enhanceAllCustomControls();
+  setOnboardingHooks({
+    onPrepareStep: (step) => {
+      if (step?.sectionKey && !state.hiddenSections?.[step.sectionKey] && state.collapsed?.[step.sectionKey]) {
+        state.collapsed[step.sectionKey] = false;
+        applyPanelCollapseStates();
+      }
+      if (step?.bibleTab && state.activeBibleTab !== step.bibleTab) {
+        state.activeBibleTab = step.bibleTab;
+        renderBibleTabs();
+      }
+      if (step?.stageTab) {
+        switchStageTab(step.stageTab);
+      }
+    }
+  });
   bindOnboardingEvents();
   updateBibleHistoryButtons();
   const shownModal = maybeShowVersionModalsOnBoot();

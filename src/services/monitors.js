@@ -225,6 +225,16 @@ export function getAllAvailableMonitors() {
   return [...detected, ...manuals];
 }
 
+export function isCurrentHostMonitor(monitor, allMonitors = null) {
+  if (!monitor) return false;
+  const list = Array.isArray(allMonitors) && allMonitors.length > 0 ? allMonitors : getAllAvailableMonitors();
+  const hasExplicitCurrent = list.some((m) => m.isCurrentWindow === true);
+  if (hasExplicitCurrent) {
+    return Boolean(monitor.isCurrentWindow);
+  }
+  return Boolean(monitor.isPrimary);
+}
+
 export function resolveTargetMonitor() {
   const all = getAllAvailableMonitors();
   if (state.monitors.mode === 'manual' && state.monitors.selectedId) {
@@ -232,14 +242,14 @@ export function resolveTargetMonitor() {
     if (exact) return exact;
   }
 
-  // Modo automático: priorizar monitor secundario detectado, luego manual habilitado, luego principal
-  const secondaryDetected = all.find((m) => !m.isPrimary && m.source !== 'manual');
-  if (secondaryDetected) return secondaryDetected;
+  // Modo automático: priorizar monitor que NO contiene la ventana principal, luego manual habilitado, luego actual
+  const otherDetected = all.find((m) => !isCurrentHostMonitor(m, all) && m.source !== 'manual');
+  if (otherDetected) return otherDetected;
 
-  const secondaryManual = all.find((m) => !m.isPrimary && m.source === 'manual');
-  if (secondaryManual) return secondaryManual;
+  const otherManual = all.find((m) => !isCurrentHostMonitor(m, all) && m.source === 'manual');
+  if (otherManual) return otherManual;
 
-  return all.find((m) => m.isPrimary) || all[0];
+  return all.find((m) => isCurrentHostMonitor(m, all)) || all[0];
 }
 
 export async function presentOnTarget(target, { openPrimaryFullscreen, onSyncRequest } = {}) {
@@ -248,18 +258,30 @@ export async function presentOnTarget(target, { openPrimaryFullscreen, onSyncReq
   }
 
   presentInFlightPromise = (async () => {
-    if (!target) target = resolveTargetMonitor();
-    if (target.isPrimary) {
-      if (openPrimaryFullscreen) openPrimaryFullscreen();
-      return { ok: true, target };
+    if (platform.isDesktopNative()) {
+      await detectMonitorsPassive();
     }
+    const all = getAllAvailableMonitors();
+    if (!target) {
+      target = resolveTargetMonitor();
+    } else {
+      const refreshed = all.find((m) => m.id === target.id);
+      if (refreshed) target = refreshed;
+    }
+    const isSameScreen = isCurrentHostMonitor(target, all);
+    if (isSameScreen && state.monitors.sameScreenMode === 'fullscreen') {
+      if (openPrimaryFullscreen) openPrimaryFullscreen();
+      return { ok: true, target, mode: 'fullscreen-overlay' };
+    }
+
+    const useFullscreen = !isSameScreen;
 
     // Enviar estado actual antes de abrir para que get_stage_state lo tenga listo
     if (onSyncRequest) {
       onSyncRequest(null);
     }
 
-    const res = await platform.openProjector(target, 'projector.html');
+    const res = await platform.openProjector(target, 'projector.html', { fullscreen: useFullscreen });
     if (!res.ok) {
       if (res.native) {
         showToast(`No se pudo abrir en ${target.label}: ${res.error || 'error desconocido'}`, 'error');

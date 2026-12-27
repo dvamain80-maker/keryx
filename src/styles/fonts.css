@@ -113,3 +113,35 @@
 @import "@fontsource/oswald/latin-700.css";
 @import "@fontsource/oswald/latin-ext-400.css";
 @import "@fontsource/oswald/latin-ext-700.css";
+
+/* Fuentes offline para Hebreo (AT) */
+@import "@fontsource/frank-ruhl-libre/hebrew-400.css";
+@import "@fontsource/frank-ruhl-libre/hebrew-700.css";
+@import "@fontsource/noto-serif-hebrew/hebrew-400.css";
+@import "@fontsource/noto-serif-hebrew/hebrew-700.css";
+@import "@fontsource/david-libre/hebrew-400.css";
+@import "@fontsource/david-libre/hebrew-700.css";
+@import "@fontsource/cardo/hebrew-400.css";
+@import "@fontsource/cardo/hebrew-700.css";
+@import "@fontsource/miriam-libre/hebrew-400.css";
+@import "@fontsource/miriam-libre/hebrew-700.css";
+@import "@fontsource/heebo/hebrew-400.css";
+@import "@fontsource/heebo/hebrew-700.css";
+
+/* Fuentes offline para Griego Koiné (NT) */
+@import "@fontsource/gentium-plus/greek-400.css";
+@import "@fontsource/gentium-plus/greek-700.css";
+@import "@fontsource/gentium-plus/greek-ext-400.css";
+@import "@fontsource/gentium-plus/greek-ext-700.css";
+@import "@fontsource/cardo/greek-400.css";
+@import "@fontsource/cardo/greek-700.css";
+@import "@fontsource/cardo/greek-ext-400.css";
+@import "@fontsource/cardo/greek-ext-700.css";
+@import "@fontsource/eb-garamond/greek-400.css";
+@import "@fontsource/eb-garamond/greek-700.css";
+@import "@fontsource/eb-garamond/greek-ext-400.css";
+@import "@fontsource/eb-garamond/greek-ext-700.css";
+@import "@fontsource/noto-serif/greek-400.css";
+@import "@fontsource/noto-serif/greek-700.css";
+@import "@fontsource/noto-serif/greek-ext-400.css";
+@import "@fontsource/noto-serif/greek-ext-700.css";

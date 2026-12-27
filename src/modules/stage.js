@@ -1,7 +1,8 @@
 import { BIBLE_BOOKS_CATALOG } from '../config/bibleCatalog.js';
 import { DEFAULT_BG_PRESETS, ICON_EYE, ICON_EYE_OFF, SYNC_CHANNEL_NAME } from '../config/constants.js';
 import { enhanceAllCustomControls, syncAllCustomControls, syncCustomSliderUI } from '../core/customControls.js';
-import { defaultCornerStyle, state } from '../core/state.js';
+import { t } from '../core/i18n.js';
+import { defaultCornerStyle, defaultInterlinearStageStyle, state } from '../core/state.js';
 import { idbGet, saveLocal } from '../core/storage.js';
 import { platform } from '../core/platform.js';
 import {
@@ -79,6 +80,24 @@ async function ensurePptxSlideMedia(slide) {
 }
 
 function enrichSlideForRender(slide) {
+  if (slide?.type === 'interlinear' && slide.interlinear) {
+    const liveIl = state.interlinear || {};
+    return {
+      ...slide,
+      interlinear: {
+        ...slide.interlinear,
+        showStrong: liveIl.showStrong !== false,
+        showMorph: liveIl.showMorph !== false,
+        showTranslit: Boolean(liveIl.showTranslit),
+        showGloss: liveIl.showGloss !== false,
+        stageStyle: {
+          ...defaultInterlinearStageStyle(),
+          ...(slide.interlinear.stageStyle || {}),
+          ...(liveIl.stageStyle || {})
+        }
+      }
+    };
+  }
   if (!slide || slide.type !== 'pptx') return slide;
   return {
     ...slide,
@@ -178,9 +197,14 @@ export function applyFrameStyle() {
   }
 }
 
-export function getFit(slide) {
+export function getFit(rawSlide) {
+  const slide = enrichSlideForRender(rawSlide);
   const c = state.stage;
-  const hasText = Boolean(String(slide.text || '').trim()) || slide.type === 'compare';
+  const hasText =
+    Boolean(String(slide.text || '').trim()) ||
+    slide.type === 'compare' ||
+    slide.type === 'interlinear' ||
+    slide.type === 'wordstudy';
   const { stageW, stageH, effAspect } = getTargetStageDimensions();
   const maxAllowed = Math.max(110, Math.min(420, Math.round(stageH * 0.42)));
   if (!hasText) return { maxPx: maxAllowed };
@@ -225,8 +249,28 @@ export function getFit(slide) {
     c.refBold,
     c.refItalic,
     c.refUppercase,
+    c.align,
     topHasWidget,
-    botHasWidget
+    botHasWidget,
+    slide.type === 'interlinear'
+      ? [
+          slide.interlinear?.showStrong,
+          slide.interlinear?.showMorph,
+          slide.interlinear?.showTranslit,
+          slide.interlinear?.showGloss,
+          slide.interlinear?.stageStyle?.wordScale,
+          slide.interlinear?.stageStyle?.metaScale,
+          slide.interlinear?.stageStyle?.wordGapPx,
+          slide.interlinear?.stageStyle?.hebrewFont,
+          slide.interlinear?.stageStyle?.greekFont,
+          slide.interlinear?.stageStyle?.hebrewDir,
+          slide.interlinear?.stageStyle?.showTranslation,
+          (slide.interlinear?.words || []).length,
+          Array.isArray(slide.interlinear?.translations)
+            ? slide.interlinear.translations.map((tr) => `${tr.label}:${tr.text}`).join('|')
+            : ''
+        ]
+      : null
   ]);
   if (fitCache.key === key) return fitCache.val;
 
@@ -252,9 +296,11 @@ export function getFit(slide) {
   }
 
   const q = (n) => probe.querySelector(`[data-p="${n}"]`);
+  const padX = Math.round((stageW * padPct) / 100);
+  const padY = Math.round((stageH * padPct) / 100);
   probe.style.width = `${stageW}px`;
   probe.style.height = `${stageH}px`;
-  probe.style.padding = `${padPct}%`;
+  probe.style.padding = `${padY}px ${padX}px`;
   probe.style.fontFamily = getFontFamilyCss(c.fontFamily);
 
   q('topBar').style.display = topHasWidget ? 'flex' : 'none';
@@ -279,17 +325,32 @@ export function getFit(slide) {
   const txt = q('txt');
   const zone = q('zone');
   const inner = q('inner');
+  zone.className = 'stage-center-zone';
+  inner.className = 'stage-slide-content';
+  txt.className = 'stage-text-body leading-relaxed';
   txt.style.fontWeight = c.bold ? '700' : '400';
   txt.style.fontStyle = c.italic ? 'italic' : 'normal';
   txt.style.letterSpacing = `${letterEm}em`;
-  txt.style.whiteSpace = 'pre-line';
+  txt.style.whiteSpace = '';
   txt.style.overflowWrap = 'break-word';
   txt.style.wordBreak = 'break-word';
 
   const fits = (px) => {
-    txt.innerHTML = buildStageTextHtml(slide, px, c.lineHeight);
-    if (zone.clientHeight > 0 && inner.offsetHeight > zone.clientHeight + 1) return false;
-    if (zone.clientWidth > 0 && (inner.scrollWidth > zone.clientWidth + 1 || txt.scrollWidth > zone.clientWidth + 1)) {
+    txt.innerHTML = buildStageTextHtml(slide, px, c.lineHeight, c.align);
+    if (
+      zone.clientHeight > 0 &&
+      (inner.scrollHeight > zone.clientHeight + 1 ||
+        inner.offsetHeight > zone.clientHeight + 1 ||
+        zone.scrollHeight > zone.clientHeight + 1)
+    ) {
+      return false;
+    }
+    if (
+      zone.clientWidth > 0 &&
+      (inner.scrollWidth > zone.clientWidth + 1 ||
+        txt.scrollWidth > zone.clientWidth + 1 ||
+        zone.scrollWidth > zone.clientWidth + 1)
+    ) {
       return false;
     }
     return true;
@@ -319,8 +380,8 @@ export function updateFontLimitUI() {
   if (!l) return;
   l.textContent =
     state.stage.fontSizePx > mx
-      ? `(máx. ${mx}px en pantalla, se muestra a ${state.fitPx}px)`
-      : `(máx. ${mx}px en pantalla)`;
+      ? t('stage.fontLimitClamped', { max: mx, fit: state.fitPx })
+      : t('stage.fontLimit', { max: mx });
 }
 
 export function buildSyncPayload() {
@@ -469,7 +530,11 @@ export function renderStage() {
 
   const fit = getFit(rawSlide);
   state.fitMax = fit.maxPx;
-  const hasTextForForce = Boolean(String(rawSlide.text || '').trim()) || rawSlide.type === 'compare';
+  const hasTextForForce =
+    Boolean(String(rawSlide.text || '').trim()) ||
+    rawSlide.type === 'compare' ||
+    rawSlide.type === 'interlinear' ||
+    rawSlide.type === 'wordstudy';
   state.fitPx = state.stage.forceMaxFontSize && hasTextForForce
     ? fit.maxPx
     : Math.min(state.stage.fontSizePx, fit.maxPx);
@@ -511,35 +576,36 @@ export function renderStage() {
       fsCounter.textContent = `${state.selectedBook} ${state.selectedChapter}:${state.activeBibleVerseNum}`;
     } else {
       fsCounter.textContent =
-        state.activePlaylistIndex >= 0 ? `${state.activePlaylistIndex + 1} / ${state.playlist.length}` : 'En vivo';
+        state.activePlaylistIndex >= 0 ? `${state.activePlaylistIndex + 1} / ${state.playlist.length}` : t('stage.liveBadge');
     }
   }
 
   const badge = document.getElementById('liveModeBadge');
   if (badge) {
     if (state.stage.isBlackout) {
-      badge.textContent = 'NEGRO';
+      badge.textContent = t('stage.badgeBlackout');
       badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-neutral-800 text-neutral-200';
     } else if (state.stage.isClearText) {
-      badge.textContent = 'SOLO FONDO';
+      badge.textContent = t('stage.badgeClear');
       badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-alba-inset text-alba-ink';
     } else if (state.stage.isTimerProjected) {
-      badge.textContent = 'TIMER EN VIVO';
+      badge.textContent = t('stage.badgeTimer');
       badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-700 text-amber-50';
     } else if (state.screensaver.running) {
-      badge.textContent = 'SALVAPANTALLAS';
+      badge.textContent = t('stage.badgeScreensaver');
       badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-alba-accent-soft text-alba-accent';
     } else if (rawSlide.type === 'pptx') {
-      badge.textContent = 'ALABANZA';
+      badge.textContent = t('stage.badgeWorship');
       badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-alba-accent text-alba-accent-ink';
     } else {
-      badge.textContent = rawSlide.type === 'compare' ? 'COMPARACIÓN' : 'EN VIVO';
+      badge.textContent = rawSlide.type === 'compare' ? t('stage.badgeCompare') : t('stage.liveBadge');
       badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-alba-accent text-alba-accent-ink';
     }
   }
 
   const frozenBadge = document.getElementById('frozenModeBadge');
   if (frozenBadge) {
+    frozenBadge.textContent = t('stage.frozenBadge');
     frozenBadge.classList.toggle('hidden', !state.stage.isFrozen);
   }
   document.getElementById('btnToggleBlackout')?.setAttribute('aria-pressed', state.stage.isBlackout ? 'true' : 'false');
@@ -572,7 +638,7 @@ export function syncFreezeButtonUI() {
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
   }
   if (lbl) {
-    lbl.textContent = on ? 'Congelado' : 'Congelar';
+    lbl.textContent = on ? t('header.frozen') : t('header.freeze');
   }
   const badge = document.getElementById('frozenModeBadge');
   if (badge) {
@@ -627,7 +693,7 @@ export function updateScreensaverUI() {
   const btn = document.getElementById('btnSsToggle');
   if (!btn) return;
   const on = state.screensaver.running;
-  btn.textContent = on ? 'Detener salvapantallas' : 'Iniciar salvapantallas';
+  btn.textContent = on ? t('stage.ssStop') : t('stage.ssStart');
   btn.className = `w-full py-2 rounded-lg text-xs font-semibold transition ${
     on ? 'bg-red-700 hover:bg-red-800 text-white' : 'bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink'
   }`;
@@ -666,7 +732,7 @@ export function renderScreensaverBookOptions() {
   sel.innerHTML = '';
   const allOpt = document.createElement('option');
   allOpt.value = '';
-  allOpt.textContent = 'Toda la Biblia';
+  allOpt.textContent = t('stage.ssOptAllBible');
   sel.appendChild(allOpt);
 
   ordered.forEach((bookName) => {
@@ -937,16 +1003,16 @@ export function renderVisualCornersEditor() {
   state.stage.corners = corners;
 
   const cornerSlots = [
-    { key: 'top-left', title: 'Sup. Izq.' },
-    { key: 'top-right', title: 'Sup. Der.' },
-    { key: 'bottom-left', title: 'Inf. Izq.' },
-    { key: 'bottom-right', title: 'Inf. Der.' }
+    { key: 'top-left', title: t('corners.topLeft') },
+    { key: 'top-right', title: t('corners.topRight') },
+    { key: 'bottom-left', title: t('corners.bottomLeft') },
+    { key: 'bottom-right', title: t('corners.bottomRight') }
   ];
   const widgetLabels = {
-    header: 'Encabezado',
-    timer: 'Mini Timer',
-    version: 'Versión Bíblica',
-    footer: 'Pie / Leyenda'
+    header: t('corners.header'),
+    timer: t('corners.timer'),
+    version: t('corners.version'),
+    footer: t('corners.footer')
   };
   const widgetKeys = ['header', 'timer', 'version', 'footer'];
 
@@ -959,8 +1025,8 @@ export function renderVisualCornersEditor() {
   host.innerHTML = `
     <div class="rounded-xl border border-alba-border-strong bg-gradient-to-br from-[#2b1d15] to-[#1a110c] p-2.5 text-alba-accent-ink select-none">
       <div class="flex items-center justify-between text-[10px] text-alba-ink-3 mb-2">
-        <span>Edición visual de esquinas (${escapeHtml(effAspect)})</span>
-        <span>${hasMultiVersions ? '2+ Biblias activas: versión disponible' : 'Versión visible al cargar 2+ Biblias'}</span>
+        <span>${escapeHtml(t('corners.visualTitle', { aspect: effAspect }))}</span>
+        <span>${escapeHtml(hasMultiVersions ? t('corners.multiAvailable') : t('corners.multiHint'))}</span>
       </div>
       <div class="grid grid-cols-2 gap-2">
         ${cornerSlots
@@ -971,7 +1037,7 @@ export function renderVisualCornersEditor() {
             const isVersionDimmed = wKey === 'version' && !hasMultiVersions;
             let sample = '';
             if (wKey === 'header' || wKey === 'footer') {
-              sample = (item?.text || '').trim() || 'Sin texto aún';
+              sample = (item?.text || '').trim() || t('corners.noTextYet');
             } else if (wKey === 'timer') {
               sample = '05:00';
             } else if (wKey === 'version') {

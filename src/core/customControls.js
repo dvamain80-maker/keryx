@@ -2,6 +2,7 @@ import { closeAnimatedEl, openAnimatedEl } from './utils.js';
 
 let activeDropdownEl = null;
 let activeDropdownOwner = null;
+let dropdownOpenedAt = 0;
 let globalListenersBound = false;
 
 export function closeCustomSelectDropdown({ returnFocus = false } = {}) {
@@ -201,11 +202,13 @@ export function enhanceCustomSelect(selectEl) {
     openAnimatedEl(menu);
     activeDropdownEl = menu;
     activeDropdownOwner = trigger;
+    dropdownOpenedAt = Date.now();
     trigger.setAttribute('aria-expanded', 'true');
     setFocusedOption(focusedIdx);
   };
 
   trigger.addEventListener('click', (e) => {
+    e.preventDefault();
     e.stopPropagation();
     openMenu();
   });
@@ -218,13 +221,18 @@ export function enhanceCustomSelect(selectEl) {
     }
   });
 
-  selectEl.addEventListener('change', () => syncCustomSelectUI(selectEl));
+  if (selectEl.dataset.albaSelectBound !== '1') {
+    selectEl.dataset.albaSelectBound = '1';
+    selectEl.addEventListener('click', (e) => e.stopPropagation());
+    selectEl.addEventListener('change', () => syncCustomSelectUI(selectEl));
+  }
 }
 
 export function enhanceAllCustomControls(root = document) {
   if (!globalListenersBound && typeof document !== 'undefined') {
     globalListenersBound = true;
     document.addEventListener('click', (e) => {
+      if (e.target?.tagName === 'SELECT') return;
       if (!e.target.closest('.alba-select-trigger') && !e.target.closest('.alba-select-menu')) {
         closeCustomSelectDropdown();
       }
@@ -237,6 +245,7 @@ export function enhanceAllCustomControls(root = document) {
       'scroll',
       (e) => {
         if (!activeDropdownEl) return;
+        if (Date.now() - dropdownOpenedAt < 180) return;
         const target = e.target;
         if (target?.classList?.contains?.('alba-select-list') || target?.closest?.('.alba-select-list')) {
           return;

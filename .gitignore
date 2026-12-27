@@ -7,6 +7,10 @@ src-tauri/gen/
 # Archivos de Biblias locales (excluidos del repositorio por derechos de autor)
 src-tauri/resources/bibles/*.json
 
+# Datos interlineales compilados y caché de descarga (regenerar con scripts/build-interlinear-data.py)
+src-tauri/resources/interlinear/*.json
+scripts/.cache-stepbible/
+
 # Claves privadas y secretos (NUNCA subir)
 *.key
 *.pem

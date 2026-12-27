@@ -1,3 +1,4 @@
+import { t } from '../core/i18n.js';
 import { state } from '../core/state.js';
 import { formatClock } from '../core/utils.js';
 import { renderStage } from './stage.js';
@@ -15,16 +16,16 @@ export function updateTimerHeaderUI() {
   if (!disp || !dot || !btn) return;
 
   disp.textContent = formatClock(state.timer.remainingSeconds);
-  btn.textContent = state.timer.isRunning ? 'Pausar' : 'Iniciar';
+  btn.textContent = state.timer.isRunning ? t('header.timerPause') : t('header.timerStart');
 
   if (state.timer.remainingSeconds <= 0) {
-    disp.className = 'font-mono text-sm font-bold text-alba-live tabular-nums px-1 min-w-[48px] text-center';
+    disp.className = 'font-mono text-sm font-bold text-alba-live tabular-nums px-1.5 min-w-[54px] text-center whitespace-nowrap';
     dot.className = 'w-2 h-2 rounded-full bg-alba-live shrink-0';
   } else if (state.timer.isRunning) {
-    disp.className = 'font-mono text-sm font-bold text-alba-ink tabular-nums px-1 min-w-[48px] text-center';
+    disp.className = 'font-mono text-sm font-bold text-alba-ink tabular-nums px-1.5 min-w-[54px] text-center whitespace-nowrap';
     dot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
   } else {
-    disp.className = 'font-mono text-sm font-bold text-alba-ink tabular-nums px-1 min-w-[48px] text-center';
+    disp.className = 'font-mono text-sm font-bold text-alba-ink tabular-nums px-1.5 min-w-[54px] text-center whitespace-nowrap';
     dot.className = 'w-2 h-2 rounded-full bg-alba-muted shrink-0';
   }
 }
@@ -37,11 +38,11 @@ export function updateTimerProjectionButtonUI() {
   if (state.stage.isTimerProjected) {
     btn.className =
       'h-6 px-2 rounded-md border border-alba-accent bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap';
-    lbl.textContent = 'Ocultar';
+    lbl.textContent = t('header.timerHide');
   } else {
     btn.className =
       'h-6 px-2 rounded-md border border-alba-border-strong bg-alba-elevated hover:bg-alba-hover text-alba-ink text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap';
-    lbl.textContent = 'Proyectar';
+    lbl.textContent = t('header.timerProject');
   }
 }
 

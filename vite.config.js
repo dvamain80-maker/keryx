@@ -5,27 +5,35 @@ import { resolve } from 'path';
 
 function serveBundledBibles() {
   const biblesDir = resolve(__dirname, 'src-tauri/resources/bibles');
+  const interlinearDir = resolve(__dirname, 'src-tauri/resources/interlinear');
 
-  const middleware = (req, res, next) => {
+  const serveFromDir = (req, res, baseDir, prefix) => {
     const rawUrl = (req.url || '').split('?')[0];
-    if (!rawUrl.startsWith('/bibles/')) return next();
+    if (!rawUrl.startsWith(prefix)) return false;
 
-    const rel = decodeURIComponent(rawUrl.slice('/bibles/'.length));
+    const rel = decodeURIComponent(rawUrl.slice(prefix.length));
     if (!rel || rel.includes('..') || rel.includes('/') || rel.includes('\\') || !/\.json$/i.test(rel)) {
       res.statusCode = 404;
       res.end('Not found');
-      return;
+      return true;
     }
 
-    const filePath = path.join(biblesDir, rel);
-    if (!filePath.startsWith(biblesDir) || !fs.existsSync(filePath)) {
+    const filePath = path.join(baseDir, rel);
+    if (!filePath.startsWith(baseDir) || !fs.existsSync(filePath)) {
       res.statusCode = 404;
       res.end('Not found');
-      return;
+      return true;
     }
 
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     fs.createReadStream(filePath).pipe(res);
+    return true;
+  };
+
+  const middleware = (req, res, next) => {
+    if (serveFromDir(req, res, biblesDir, '/bibles/')) return;
+    if (serveFromDir(req, res, interlinearDir, '/interlinear/')) return;
+    next();
   };
 
   return {

@@ -1,0 +1,20 @@
+Datos Interlineales y Diccionarios Strong bilingües incluidos en Keryx:
+
+1. STEPBible-Data (https://github.com/STEPBible/STEPBible-Data)
+   - TAHOT, TAGNT, TBESH, TBESG (Tyndale House, Cambridge — www.STEPBible.org)
+   - Licencia: Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+2. Open Scriptures Strong's Dictionaries (https://github.com/openscriptures/strongs)
+   - Léxico Strong Hebreo y Griego completo en inglés (sin recortar)
+   - Obra fuente: Dominio público (James Strong, 1890); estructura CC BY-SA 3.0
+
+3. Reina-Valera 1865 Strong's Concordance
+   - https://github.com/ohneklavier-creator/reina-valera-1865-strongs-concordancia
+   - Licencia: CC0-1.0 (Dominio Público)
+
+4. Berea Research — Concordant Spanish headwords
+   - https://github.com/berea-research/godstruegospel
+   - Licencia: MIT License (solo encabezados léxicos es_concordant y categoría gramatical)
+
+Modificaciones: Conversión a JSON compacto por libro, eliminación de cantilación
+hebrea, índice O(1) de apariciones y diccionario Strong bilingüe ES/EN sin truncar.

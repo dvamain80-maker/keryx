@@ -6,7 +6,7 @@ import {
   STORAGE_KEY
 } from '../config/constants.js';
 import { isDemoPlaylistSlide, isDemoSermon } from '../config/demoBibles.js';
-import { defaultCornerStyle, defaultStageConfig } from './state.js';
+import { defaultCornerStyle, defaultInterlinearStageStyle, defaultStageConfig } from './state.js';
 import { resolveCorners, showToast } from './utils.js';
 
 const STORE_NAMES = ['audioTracks', 'profileAssets', 'pptxSongs', 'pptxMedia', 'bibles', 'pptxRawFiles'];
@@ -90,6 +90,7 @@ function persistStateNow(state) {
     }
     const payload = {
       uiThemeMode: state.uiThemeMode,
+      uiLanguage: state.uiLanguage === 'en' ? 'en' : 'es',
       sectionOrder: sanitizeSectionOrder(state.sectionOrder),
       sectionWeights: state.sectionWeights,
       collapsed: state.collapsed,
@@ -104,6 +105,17 @@ function persistStateNow(state) {
       demoModeEnabled: Boolean(state.demoModeEnabled),
       savedVerses: state.savedVerses,
       history: state.history,
+      interlinear: state.interlinear
+        ? {
+            enabled: Boolean(state.interlinear.enabled),
+            projectWithInterlinear: Boolean(state.interlinear.projectWithInterlinear),
+            showStrong: state.interlinear.showStrong !== false,
+            showMorph: state.interlinear.showMorph !== false,
+            showTranslit: Boolean(state.interlinear.showTranslit),
+            showGloss: state.interlinear.showGloss !== false,
+            stageStyle: { ...defaultInterlinearStageStyle(), ...(state.interlinear.stageStyle || {}) }
+          }
+        : undefined,
       praise: {
         tracks: state.praise.tracks,
         collections: state.praise.collections,
@@ -136,6 +148,7 @@ function persistStateNow(state) {
       activeProfileId: state.activeProfileId,
       monitors: {
         mode: state.monitors.mode,
+        sameScreenMode: state.monitors.sameScreenMode === 'fullscreen' ? 'fullscreen' : 'windowed',
         selectedId: state.monitors.selectedId,
         manual: state.monitors.manual
       }
@@ -181,6 +194,7 @@ export function loadLocal(state) {
     const data = JSON.parse(raw);
 
     if (data.uiThemeMode) state.uiThemeMode = data.uiThemeMode;
+    if (data.uiLanguage === 'en' || data.uiLanguage === 'es') state.uiLanguage = data.uiLanguage;
     if (Array.isArray(data.sectionOrder)) state.sectionOrder = sanitizeSectionOrder(data.sectionOrder);
     if (data.sectionWeights && typeof data.sectionWeights === 'object') {
       const sanitizedWeights = {};
@@ -220,6 +234,23 @@ export function loadLocal(state) {
     if (typeof data.demoModeEnabled === 'boolean') state.demoModeEnabled = data.demoModeEnabled;
     if (Array.isArray(data.savedVerses)) state.savedVerses = data.savedVerses;
     if (Array.isArray(data.history)) state.history = data.history;
+    if (data.interlinear && typeof data.interlinear === 'object' && state.interlinear) {
+      if (typeof data.interlinear.enabled === 'boolean') state.interlinear.enabled = data.interlinear.enabled;
+      if (typeof data.interlinear.projectWithInterlinear === 'boolean') {
+        state.interlinear.projectWithInterlinear = data.interlinear.projectWithInterlinear;
+      }
+      if (typeof data.interlinear.showStrong === 'boolean') state.interlinear.showStrong = data.interlinear.showStrong;
+      if (typeof data.interlinear.showMorph === 'boolean') state.interlinear.showMorph = data.interlinear.showMorph;
+      if (typeof data.interlinear.showTranslit === 'boolean') state.interlinear.showTranslit = data.interlinear.showTranslit;
+      if (typeof data.interlinear.showGloss === 'boolean') state.interlinear.showGloss = data.interlinear.showGloss;
+      if (data.interlinear.stageStyle && typeof data.interlinear.stageStyle === 'object') {
+        state.interlinear.stageStyle = { ...defaultInterlinearStageStyle(), ...data.interlinear.stageStyle };
+      }
+    }
+    if (state.activeBibleTab === 'interlinear') {
+      state.activeBibleTab = 'read';
+      if (state.interlinear) state.interlinear.enabled = true;
+    }
 
     if (data.praise && typeof data.praise === 'object') {
       Object.assign(state.praise, data.praise, {
@@ -306,6 +337,7 @@ export function loadLocal(state) {
     }
     if (data.monitors && typeof data.monitors === 'object') {
       state.monitors.mode = data.monitors.mode || 'auto';
+      state.monitors.sameScreenMode = data.monitors.sameScreenMode === 'fullscreen' ? 'fullscreen' : 'windowed';
       state.monitors.selectedId = data.monitors.selectedId || null;
       state.monitors.manual = Array.isArray(data.monitors.manual) ? data.monitors.manual : [];
     }

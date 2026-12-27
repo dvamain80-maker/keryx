@@ -1,4 +1,4 @@
-export const APP_NAME = 'Alba';
+export const APP_NAME = 'Keryx';
 export const APP_VERSION = '1.0.0';
 
 export const STORAGE_KEY = 'alba_v1_state';

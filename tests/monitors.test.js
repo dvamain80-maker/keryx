@@ -94,6 +94,40 @@ describe('Multi-pantalla Tauri + sincronización proyector', () => {
     expect(target.isPrimary).toBe(false);
   });
 
+  it('cuando la ventana principal se arrastra al Monitor 2, resolveTargetMonitor elige el Monitor 1 (viceversa)', () => {
+    state.monitors.mode = 'auto';
+    state.monitors.detected = [
+      {
+        id: 'native-0-p',
+        label: 'Pantalla 1 (Principal)',
+        width: 2560,
+        height: 1440,
+        left: 0,
+        top: 0,
+        isPrimary: true,
+        isCurrentWindow: false,
+        scaleFactor: 1,
+        source: 'native'
+      },
+      {
+        id: 'native-1-s',
+        label: 'Pantalla 2 (Secundaria)',
+        width: 1920,
+        height: 1080,
+        left: 2560,
+        top: 0,
+        isPrimary: false,
+        isCurrentWindow: true,
+        scaleFactor: 1,
+        source: 'native'
+      }
+    ];
+    const target = resolveTargetMonitor();
+    expect(target.id).toBe('native-0-p');
+    expect(target.isPrimary).toBe(true);
+    expect(target.isCurrentWindow).toBe(false);
+  });
+
   it('presentOnTarget abre ventana nativa en monitor secundario sin usar fullscreenOverlay principal', async () => {
     await detectMonitorsPassive();
     const target = resolveTargetMonitor();

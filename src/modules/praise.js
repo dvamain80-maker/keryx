@@ -14,6 +14,7 @@ import {
   ICON_TRASH
 } from '../config/constants.js';
 import { showAppConfirm, showAppPrompt } from '../core/dialogs.js';
+import { t as i18nT } from '../core/i18n.js';
 import { platform } from '../core/platform.js';
 import { state } from '../core/state.js';
 import { idbClear, idbDelete, idbGet, idbGetAllEntries, idbPut, saveLocal } from '../core/storage.js';
@@ -544,10 +545,17 @@ export function syncPraiseSettingsUI() {
     'px-2.5 py-1.5 rounded-lg bg-alba-inset hover:bg-alba-hover  text-alba-ink  text-[11px] font-semibold transition';
   const sh = document.getElementById('btnPraiseShuffle');
   const rp = document.getElementById('btnPraiseRepeat');
-  if (sh) sh.className = p.shuffle ? on : off;
+  if (sh) {
+    sh.className = p.shuffle ? on : off;
+    sh.textContent = i18nT('praise.shuffle');
+  }
   if (rp) {
     rp.className = p.repeat !== 'off' ? on : off;
-    rp.textContent = `Repetir: ${{ off: 'No', all: 'Todo', one: 'Una' }[p.repeat]}`;
+    rp.textContent = {
+      off: i18nT('praise.repeatOff'),
+      all: i18nT('praise.repeatAll'),
+      one: i18nT('praise.repeatOne')
+    }[p.repeat] || i18nT('praise.repeatOff');
   }
 }
 
@@ -666,7 +674,7 @@ function renderHierarchySubViewBar(kind) {
     const rootBtn = document.createElement('button');
     rootBtn.type = 'button';
     rootBtn.className = 'text-[10px] font-semibold text-alba-ink  hover:underline inline-flex items-center gap-1';
-    rootBtn.innerHTML = `${ICON_FOLDER}<span>Raíz</span>`;
+    rootBtn.innerHTML = `${ICON_FOLDER}<span>${escapeHtml(i18nT('praise.rootFolder'))}</span>`;
     rootBtn.addEventListener('click', () => {
       p[folderKey] = '';
       saveLocal(state);
@@ -987,7 +995,6 @@ function renderPptxArea() {
         </div>
         <div class="flex items-center gap-1 shrink-0">
           ${colReorderBtns}
-          <button type="button" data-send-study title="Enviar todo al Estudio" class="px-2 py-1 rounded-lg bg-alba-inset hover:bg-alba-hover text-[10px] font-semibold">+ Estudio</button>
           <button type="button" data-menu class="p-1 rounded-lg hover:bg-alba-hover  text-alba-ink-3">${ICON_DOTS}</button>
         </div>
       `;
@@ -1002,10 +1009,6 @@ function renderPptxArea() {
       card.querySelector('[data-col-mv="1"]')?.addEventListener('click', (e) => {
         e.stopPropagation();
         moveCollectionSong(activeColObj.id, song.id, 1);
-      });
-      card.querySelector('[data-send-study]').addEventListener('click', (e) => {
-        e.stopPropagation();
-        sendPptxSongToSermon(song);
       });
       const openSongMenu = (anchorBtn) => {
         openFloatingMenu(anchorBtn, [
@@ -1146,7 +1149,6 @@ function renderPptxArea() {
         </div>
         <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/65 text-white text-[10px] font-mono font-bold">${idx + 1}</span>
         ${isActive ? '<span class="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] font-bold">EN VIVO</span>' : ''}
-        <button type="button" data-add-slide title="Agregar al Estudio" aria-label="Agregar al Estudio" class="absolute bottom-1 right-1 p-1 rounded-md bg-black/60 hover:bg-black/80 text-white transition">${ICON_PLUS}</button>
       </div>
     `;
 
@@ -1163,10 +1165,6 @@ function renderPptxArea() {
     }
 
     card.addEventListener('click', () => projectPptxSlide(selectedSong, idx));
-    card.querySelector('[data-add-slide]').addEventListener('click', (e) => {
-      e.stopPropagation();
-      sendPptxSlideToSermon(selectedSong, idx);
-    });
     card.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -1194,8 +1192,8 @@ export function updateAudioPlayStateUI() {
   const subEl = document.getElementById('praiseNowSub');
   const playBtn = document.getElementById('btnPraisePlay');
   const railDot = document.getElementById('praiseRailDot');
-  if (titleEl) titleEl.textContent = cur ? cur.name : 'Sin reproducción';
-  if (subEl) subEl.textContent = cur ? (playing ? 'Reproduciendo' : 'En pausa') : 'Elige una alabanza de la biblioteca';
+  if (titleEl) titleEl.textContent = cur ? cur.name : i18nT('praise.noPlayback');
+  if (subEl) subEl.textContent = cur ? (playing ? 'Reproduciendo' : 'En pausa') : i18nT('praise.pickSong');
   if (playBtn) playBtn.innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
   if (railDot) railDot.classList.toggle('hidden', !playing);
   const miniBar = document.getElementById('pptxAudioMiniBar');
@@ -1235,8 +1233,8 @@ export function renderPraise() {
   const playBtn = document.getElementById('btnPraisePlay');
   const railDot = document.getElementById('praiseRailDot');
 
-  if (titleEl) titleEl.textContent = cur ? cur.name : 'Sin reproducción';
-  if (subEl) subEl.textContent = cur ? (playing ? 'Reproduciendo' : 'En pausa') : 'Elige una alabanza de la biblioteca';
+  if (titleEl) titleEl.textContent = cur ? cur.name : i18nT('praise.noPlayback');
+  if (subEl) subEl.textContent = cur ? (playing ? 'Reproduciendo' : 'En pausa') : i18nT('praise.pickSong');
   if (playBtn) playBtn.innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
   if (railDot) railDot.classList.toggle('hidden', !playing);
 

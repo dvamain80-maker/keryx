@@ -6,8 +6,10 @@ import {
   SECTION_LABELS
 } from '../config/constants.js';
 import { state } from '../core/state.js';
+import { getSectionLabel, t } from '../core/i18n.js';
 import { saveLocal } from '../core/storage.js';
 import { escapeHtml, showToast } from '../core/utils.js';
+import { refreshOnboardingPositionIfOpen } from './onboarding.js';
 import { rescalePreviewStage } from './stage.js';
 
 const BODY_WRAP_IDS = {
@@ -38,6 +40,8 @@ export function syncHeaderSectionChips() {
   }
   document.querySelectorAll('[data-header-section]').forEach((chip) => {
     const key = chip.dataset.headerSection;
+    const label = getSectionLabel(key);
+    chip.textContent = label;
     const isHidden = Boolean(state.hiddenSections?.[key]);
     const isCollapsed = Boolean(state.collapsed?.[key]);
     const isFocused = state.activeFocusSection === key && !isHidden && !isCollapsed;
@@ -53,10 +57,27 @@ export function syncHeaderSectionChips() {
     chip.dataset.state = nextState;
     chip.setAttribute('aria-pressed', !isHidden && !isCollapsed ? 'true' : 'false');
     chip.title = isHidden
-      ? `Restaurar panel ${SECTION_LABELS[key] || key}`
+      ? t('chip.restore', { label })
       : isCollapsed
-        ? `Abrir panel ${SECTION_LABELS[key] || key}`
-        : `Colapsar panel ${SECTION_LABELS[key] || key}`;
+        ? t('chip.open', { label })
+        : t('chip.collapse', { label });
+  });
+  document.querySelectorAll('.collapsible-panel').forEach((sec) => {
+    const key = sec.dataset.section;
+    const label = getSectionLabel(key);
+    const h2 = sec.querySelector('.panel-body h2');
+    if (h2) {
+      const countSpan = h2.querySelector('#praiseCount');
+      if (countSpan) {
+        h2.innerHTML = `${escapeHtml(label)} (<span id="praiseCount">${escapeHtml(countSpan.textContent)}</span>)`;
+      } else {
+        h2.textContent = label;
+      }
+    }
+    const railLbl = sec.querySelector('.collapsed-rail .vertical-label');
+    if (railLbl) railLbl.textContent = label;
+    const railOpen = sec.querySelector('.collapsed-rail [data-i18n="rail.open"]');
+    if (railOpen) railOpen.textContent = t('rail.open');
   });
 }
 
@@ -113,7 +134,7 @@ export function renderSectionOrderSettings() {
     }`;
     pill.innerHTML = `
       <button type="button" data-ord-mv="-1" ${idx === 0 ? 'disabled' : ''} class="p-0.5 rounded hover:bg-alba-hover disabled:opacity-30 inline-flex items-center justify-center" title="Mover antes" aria-label="Mover antes"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg></button>
-      <span class="${hidden ? 'line-through' : ''}">${escapeHtml(SECTION_LABELS[key] || key)}</span>
+      <span class="${hidden ? 'line-through' : ''}">${escapeHtml(getSectionLabel(key) || SECTION_LABELS[key] || key)}</span>
       <button type="button" data-ord-mv="1" ${idx === state.sectionOrder.length - 1 ? 'disabled' : ''} class="p-0.5 rounded hover:bg-alba-hover disabled:opacity-30 inline-flex items-center justify-center" title="Mover después" aria-label="Mover después"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
       <button type="button" data-ord-vis="${key}" class="ml-0.5 p-1 rounded-md inline-flex items-center justify-center ${
         hidden
@@ -254,6 +275,7 @@ export function rebuildSectionSplitters() {
               totalWt: wtL + wtR
             };
             resizer.classList.add('resizing');
+            grid.classList.add('is-resizing');
             document.body.classList.add('select-none');
           });
 
@@ -280,6 +302,17 @@ export function applySectionOrder() {
   const grid = document.getElementById('workspaceGrid');
   if (!grid) return;
 
+  const isDesktop = window.innerWidth >= 1024;
+  const beforeLeft = new Map();
+  if (isDesktop) {
+    state.sectionOrder.forEach((key) => {
+      const sec = document.getElementById(`section-${key}`);
+      if (sec && !sec.classList.contains('hidden')) {
+        beforeLeft.set(key, sec.getBoundingClientRect().left);
+      }
+    });
+  }
+
   grid.querySelectorAll('.section-resizer, .section-spacer').forEach((el) => el.remove());
   state.sectionOrder.forEach((key) => {
     const sec = document.getElementById(`section-${key}`);
@@ -288,7 +321,31 @@ export function applySectionOrder() {
   rebuildSectionSplitters();
   renderSectionOrderSettings();
   syncHeaderSectionChips();
+
+  // Animación FLIP al reordenar paneles
+  const prefersReduced =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (isDesktop && !prefersReduced && beforeLeft.size > 0) {
+    state.sectionOrder.forEach((key) => {
+      const sec = document.getElementById(`section-${key}`);
+      if (!sec || !beforeLeft.has(key)) return;
+      const dx = beforeLeft.get(key) - sec.getBoundingClientRect().left;
+      if (Math.abs(dx) < 2) return;
+      sec.style.transition = 'none';
+      sec.style.transform = `translateX(${dx}px)`;
+      requestAnimationFrame(() => {
+        sec.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+        sec.style.transform = '';
+        setTimeout(() => {
+          sec.style.transition = '';
+        }, 240);
+      });
+    });
+  }
+
   syncPreviewScaleSoon();
+  refreshOnboardingPositionIfOpen();
 }
 
 export function applyPanelCollapseStates() {
@@ -358,6 +415,7 @@ export function applyPanelCollapseStates() {
   rebuildSectionSplitters();
   syncHeaderSectionChips();
   syncPreviewScaleSoon();
+  refreshOnboardingPositionIfOpen();
 }
 
 export function moveSectionRelative(key, dir) {
@@ -399,11 +457,97 @@ export function bindLayoutEvents() {
   suppressNextRailClick = false;
   resizeDrag = null;
 
-  // Chips de sección en la barra superior
+  // Chips de sección en la barra superior (clic: colapsar/abrir; arrastre: reordenar)
+  let suppressNextChipClick = false;
+  const clearChipDropHints = () => {
+    document.querySelectorAll('[data-header-section]').forEach((c) => {
+      c.classList.remove('is-chip-dragging', 'is-chip-drop-before', 'is-chip-drop-after');
+    });
+  };
+
   document.querySelectorAll('[data-header-section]').forEach((chip) => {
     chip.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        const srcKey = chip.dataset.headerSection;
+        if (!srcKey) return;
+        const startX = e.clientX || 0;
+        let dragging = false;
+        let targetKey = null;
+        let dropPos = 'before';
+
+        const onChipMove = (ev) => {
+          const cx = ev.clientX || 0;
+          if (!dragging) {
+            if (Math.abs(cx - startX) < 6) return;
+            dragging = true;
+            document.body.classList.add('select-none');
+          }
+          clearChipDropHints();
+          chip.classList.add('is-chip-dragging');
+          const allChips = Array.from(document.querySelectorAll('[data-header-section]'));
+          let hovered = null;
+          for (const c of allChips) {
+            if (c.dataset.headerSection === srcKey) continue;
+            const r = c.getBoundingClientRect();
+            if (cx >= r.left - 4 && cx <= r.right + 4) {
+              hovered = c;
+              break;
+            }
+          }
+          if (hovered) {
+            const r = hovered.getBoundingClientRect();
+            dropPos = cx < r.left + r.width / 2 ? 'before' : 'after';
+            targetKey = hovered.dataset.headerSection;
+            hovered.classList.add(dropPos === 'before' ? 'is-chip-drop-before' : 'is-chip-drop-after');
+          } else {
+            targetKey = null;
+          }
+        };
+
+        const cleanupChip = () => {
+          window.removeEventListener('pointermove', onChipMove);
+          window.removeEventListener('pointerup', onChipUp);
+          window.removeEventListener('pointercancel', cleanupChip);
+          clearChipDropHints();
+          document.body.classList.remove('select-none');
+        };
+
+        const onChipUp = () => {
+          cleanupChip();
+          if (!dragging) return;
+          suppressNextChipClick = true;
+          setTimeout(() => {
+            suppressNextChipClick = false;
+          }, 120);
+          if (targetKey && targetKey !== srcKey) {
+            const next = state.sectionOrder.filter((k) => k !== srcKey);
+            let insertIdx = next.indexOf(targetKey);
+            if (dropPos === 'after') insertIdx += 1;
+            next.splice(insertIdx, 0, srcKey);
+            state.sectionOrder = next;
+            applySectionOrder();
+            saveLocal(state);
+          }
+        };
+
+        window.addEventListener('pointermove', onChipMove, { signal });
+        window.addEventListener('pointerup', onChipUp, { signal });
+        window.addEventListener('pointercancel', cleanupChip, { signal });
+      },
+      { signal }
+    );
+
+    chip.addEventListener(
       'click',
-      () => {
+      (e) => {
+        if (suppressNextChipClick) {
+          suppressNextChipClick = false;
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
         const key = chip.dataset.headerSection;
         if (state.hiddenSections?.[key]) {
           state.hiddenSections[key] = false;
@@ -599,6 +743,7 @@ export function bindLayoutEvents() {
   const finishDrag = () => {
     if (resizeDrag) {
       resizeDrag.resizer.classList.remove('resizing');
+      grid?.classList.remove('is-resizing');
       resizeDrag = null;
       document.body.classList.remove('select-none');
       saveLocal(state);

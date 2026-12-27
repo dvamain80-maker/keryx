@@ -1,5 +1,6 @@
 import { APP_VERSION } from '../config/constants.js';
 import { showAppConfirm } from '../core/dialogs.js';
+import { t } from '../core/i18n.js';
 import { platform } from '../core/platform.js';
 import { state } from '../core/state.js';
 import { saveLocal } from '../core/storage.js';
@@ -42,16 +43,16 @@ function syncUpdaterButtons() {
 
   if (checkBtn) {
     checkBtn.disabled = isCheckingUpdate || isInstallingUpdate;
-    checkBtn.textContent = isCheckingUpdate ? 'Buscando...' : 'Buscar actualizaciones';
+    checkBtn.textContent = isCheckingUpdate ? t('about.checkingUpdates') : t('about.checkUpdates');
   }
   if (dlBtn) {
     dlBtn.classList.toggle('hidden', !pendingUpdate);
     dlBtn.disabled = isInstallingUpdate;
     dlBtn.textContent = isInstallingUpdate
-      ? 'Descargando...'
+      ? t('about.downloading')
       : pendingUpdate
-        ? `Descargar e instalar v${pendingUpdate.version}`
-        : 'Descargar e instalar';
+        ? `${t('about.downloadAndInstall')} v${pendingUpdate.version}`
+        : t('about.downloadAndInstall');
   }
   if (fileBtn) {
     fileBtn.disabled = isInstallingUpdate;

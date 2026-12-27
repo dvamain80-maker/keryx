@@ -171,6 +171,8 @@ struct MonitorInfo {
     top: i32,
     #[serde(rename = "isPrimary")]
     is_primary: bool,
+    #[serde(rename = "isCurrentWindow")]
+    is_current_window: bool,
     #[serde(rename = "scaleFactor")]
     scale_factor: f64,
     source: String,
@@ -234,6 +236,9 @@ fn compute_startup_window_mode(monitor_w: u32, monitor_h: u32, scale: f64) -> St
 fn collect_monitors(app: &AppHandle) -> Result<Vec<MonitorInfo>, String> {
     let monitors = app.available_monitors().map_err(|e| e.to_string())?;
     let primary = app.primary_monitor().map_err(|e| e.to_string())?;
+    let current_win_mon = app
+        .get_webview_window("main")
+        .and_then(|w| w.current_monitor().ok().flatten());
 
     let primary_key = primary.as_ref().map(|p| {
         let pos = p.position();
@@ -241,13 +246,23 @@ fn collect_monitors(app: &AppHandle) -> Result<Vec<MonitorInfo>, String> {
         (pos.x, pos.y, size.width, size.height)
     });
 
+    let current_key = current_win_mon.as_ref().map(|c| {
+        let pos = c.position();
+        let size = c.size();
+        (pos.x, pos.y, size.width, size.height)
+    });
+
     let mut result = Vec::with_capacity(monitors.len());
     for (idx, m) in monitors.iter().enumerate() {
         let pos = m.position();
         let size = m.size();
+        let key = (pos.x, pos.y, size.width, size.height);
         let is_primary = primary_key
-            .map(|pk| pk == (pos.x, pos.y, size.width, size.height))
+            .map(|pk| pk == key)
             .unwrap_or(idx == 0);
+        let is_current_window = current_key
+            .map(|ck| ck == key)
+            .unwrap_or(is_primary);
 
         let raw_name = m
             .name()
@@ -269,6 +284,7 @@ fn collect_monitors(app: &AppHandle) -> Result<Vec<MonitorInfo>, String> {
             left: pos.x,
             top: pos.y,
             is_primary,
+            is_current_window,
             scale_factor: sanitize_scale_factor(m.scale_factor()),
             source: "native".to_string(),
         });
@@ -324,6 +340,29 @@ async fn list_monitors(app: AppHandle) -> Result<Vec<MonitorInfo>, String> {
 
 // Firma IPC pública enlazada a src/core/platform.js (9 parámetros).
 #[allow(clippy::too_many_arguments)]
+fn compute_windowed_projector_bounds(
+    mon_x: i32,
+    mon_y: i32,
+    mon_w: u32,
+    mon_h: u32,
+    scale: f64,
+) -> (i32, i32, u32, u32) {
+    let s = sanitize_scale_factor(scale);
+    let log_w = (mon_w as f64) / s;
+    let log_h = (mon_h as f64) / s;
+    let target_log_w = (log_w * 0.7).clamp(640.0, 1120.0).min(log_w.max(320.0));
+    let mut target_log_h = (target_log_w * 9.0 / 16.0).round();
+    let max_log_h = (log_h * 0.78).max(240.0);
+    if target_log_h > max_log_h {
+        target_log_h = max_log_h;
+    }
+    let phys_w = (target_log_w * s).round().clamp(320.0, mon_w as f64) as u32;
+    let phys_h = (target_log_h * s).round().clamp(240.0, mon_h as f64) as u32;
+    let phys_x = mon_x + ((mon_w.saturating_sub(phys_w)) / 2) as i32;
+    let phys_y = mon_y + ((mon_h.saturating_sub(phys_h)) / 2) as i32;
+    (phys_x, phys_y, phys_w, phys_h)
+}
+
 #[tauri::command]
 async fn open_projector_window(
     app: AppHandle,
@@ -339,13 +378,24 @@ async fn open_projector_window(
     let valid_label = validate_projector_label(&label)?;
     let valid_url = validate_projector_url(&url)?;
 
-    let (tx, ty, tw, th, scale) =
+    let (mx, my, mw, mh, scale) =
         resolve_target_bounds(&app, x, y, width, height, monitor_id.as_deref());
+    let (tx, ty, tw, th) = if fullscreen {
+        (mx, my, mw, mh)
+    } else {
+        compute_windowed_projector_bounds(mx, my, mw, mh, scale)
+    };
     let (lx, ly, lw, lh) = physical_to_logical(tx, ty, tw, th, scale);
+    let win_title = if fullscreen {
+        "Keryx — Proyector"
+    } else {
+        "Keryx — Monitor Simulado"
+    };
 
     let win = if let Some(existing) = app.get_webview_window(valid_label) {
         let _ = existing.set_fullscreen(false);
         let _ = existing.set_decorations(!fullscreen);
+        let _ = existing.set_title(win_title);
         existing
             .set_position(Position::Physical(PhysicalPosition::new(tx, ty)))
             .map_err(|e| e.to_string())?;
@@ -353,13 +403,12 @@ async fn open_projector_window(
             .set_size(Size::Physical(PhysicalSize::new(tw, th)))
             .map_err(|e| e.to_string())?;
         existing.show().map_err(|e| e.to_string())?;
-        // Reaplicar tras cambio de monitor/DPI en Windows
         let _ = existing.set_position(Position::Physical(PhysicalPosition::new(tx, ty)));
         let _ = existing.set_size(Size::Physical(PhysicalSize::new(tw, th)));
         existing
     } else {
         let builder = WebviewWindowBuilder::new(&app, valid_label, WebviewUrl::App(PathBuf::from(valid_url)))
-            .title("Keryx — Proyector")
+            .title(win_title)
             .position(lx, ly)
             .inner_size(lw, lh)
             .visible(false)
@@ -904,6 +953,49 @@ async fn pick_update_installer() -> Result<Option<String>, String> {
     }
 }
 
+fn validate_external_url(url: &str) -> Result<&str, String> {
+    if url.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return Err("La URL contiene caracteres no válidos.".to_string());
+    }
+    let trimmed = url.trim();
+    if trimmed.is_empty() || trimmed.len() > 512 {
+        return Err("URL externa vacía o demasiado larga.".to_string());
+    }
+    if !trimmed.starts_with("https://") {
+        return Err("Solo se permiten enlaces HTTPS.".to_string());
+    }
+    Ok(trimmed)
+}
+
+#[tauri::command]
+fn open_external_url(url: String) -> Result<(), String> {
+    let safe_url = validate_external_url(&url)?;
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("cmd")
+            .args(["/C", "start", "", safe_url])
+            .spawn()
+            .map_err(|e| format!("No se pudo abrir el enlace: {}", e))?;
+        return Ok(());
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(safe_url)
+            .spawn()
+            .map_err(|e| format!("No se pudo abrir el enlace: {}", e))?;
+        return Ok(());
+    }
+    #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(safe_url)
+            .spawn()
+            .map_err(|e| format!("No se pudo abrir el enlace: {}", e))?;
+        return Ok(());
+    }
+}
+
 #[tauri::command]
 async fn launch_installer_and_exit(app: AppHandle, path: String) -> Result<(), String> {
     let installer = validate_installer_path(&path)?;
@@ -1085,6 +1177,37 @@ fn list_bundled_bibles_from_resource_dir(res_dir: &Path) -> Result<Vec<BundledBi
     collect_bundled_bibles_from_dir(&res_dir.join("resources").join("bibles"))
 }
 
+fn resolve_bundled_interlinear_file(res_dir: &Path, file_name: &str) -> Result<PathBuf, String> {
+    if !is_safe_relative_file_name(file_name) {
+        return Err("Nombre de archivo interlineal inválido.".to_string());
+    }
+    let primary = res_dir.join("interlinear").join(file_name);
+    if primary.is_file() {
+        return Ok(primary);
+    }
+    let fallback = res_dir.join("resources").join("interlinear").join(file_name);
+    if fallback.is_file() {
+        return Ok(fallback);
+    }
+    Err(format!("Archivo interlineal no encontrado: {}", file_name))
+}
+
+#[tauri::command]
+async fn read_bundled_interlinear_file(app: AppHandle, file_name: String) -> Result<String, String> {
+    let res_dir = app
+        .path()
+        .resource_dir()
+        .map_err(|e| format!("No se pudo resolver el directorio de recursos: {}", e))?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let path = resolve_bundled_interlinear_file(&res_dir, &file_name)?;
+        let path_str = path.to_string_lossy();
+        std::fs::read_to_string(&path)
+            .map_err(|e| map_fs_error("leer recurso interlineal", &path_str, &e))
+    })
+    .await
+    .map_err(|e| format!("Error interno al leer recurso interlineal: {}", e))?
+}
+
 #[tauri::command]
 async fn list_bundled_bibles(app: AppHandle) -> Result<Vec<BundledBibleInfo>, String> {
     let res_dir = app
@@ -1235,8 +1358,10 @@ fn main() {
             pick_bible_file,
             pick_update_installer,
             launch_installer_and_exit,
+            open_external_url,
             read_text_file,
             list_bundled_bibles,
+            read_bundled_interlinear_file,
             scan_pptx_folder,
             read_pptx_file_base64
         ])
@@ -1395,6 +1520,7 @@ mod tests {
             left: 0,
             top: 0,
             is_primary: true,
+            is_current_window: true,
             scale_factor: 1.0,
             source: "native".to_string(),
         };
@@ -1411,6 +1537,7 @@ mod tests {
             left: -1080,
             top: -219,
             is_primary: false,
+            is_current_window: false,
             scale_factor: 1.0,
             source: "native".to_string(),
         };
@@ -1462,6 +1589,7 @@ mod tests {
                 left: 0,
                 top: 0,
                 is_primary: true,
+                is_current_window: true,
                 scale_factor: 1.25,
                 source: "native".to_string(),
             },
@@ -1473,6 +1601,7 @@ mod tests {
                 left: 1920,
                 top: 0,
                 is_primary: false,
+                is_current_window: false,
                 scale_factor: f64::NAN,
                 source: "native".to_string(),
             },
@@ -1527,6 +1656,7 @@ mod tests {
             left: 0,
             top: 0,
             is_primary: false,
+            is_current_window: false,
             scale_factor: f64::NAN,
             source: "native".to_string(),
         };
@@ -1542,6 +1672,7 @@ mod tests {
             left: 0,
             top: 0,
             is_primary: true,
+            is_current_window: true,
             scale_factor: 2.0,
             source: "native".to_string(),
         };
@@ -1868,5 +1999,52 @@ mod tests {
         assert!(validate_installer_path(&path_to_utf8_string(&valid_exe).unwrap()).is_ok());
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn resolve_bundled_interlinear_rejects_traversal_and_finds_manifest() {
+        let dir = make_temp_dir("interlinear_res");
+        let il_dir = dir.join("interlinear");
+        std::fs::create_dir_all(&il_dir).unwrap();
+        let manifest = il_dir.join("manifest.json");
+        std::fs::write(&manifest, b"{}").unwrap();
+
+        assert!(resolve_bundled_interlinear_file(&dir, "../secret.json").is_err());
+        assert!(resolve_bundled_interlinear_file(&dir, "sub/manifest.json").is_err());
+        assert!(resolve_bundled_interlinear_file(&dir, "").is_err());
+        assert!(resolve_bundled_interlinear_file(&dir, "missing.json").is_err());
+        assert_eq!(
+            resolve_bundled_interlinear_file(&dir, "manifest.json").unwrap(),
+            manifest
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn validate_external_url_allows_https_and_rejects_unsafe() {
+        assert_eq!(
+            validate_external_url("https://github.com/dvamain80-maker/keryx"),
+            Ok("https://github.com/dvamain80-maker/keryx")
+        );
+        assert!(validate_external_url("").is_err());
+        assert!(validate_external_url("http://example.com").is_err());
+        assert!(validate_external_url("javascript:alert(1)").is_err());
+        assert!(validate_external_url("https://example.com/a b").is_err());
+        assert!(validate_external_url("https://example.com/\n").is_err());
+    }
+
+    #[test]
+    fn computes_windowed_projector_bounds_centered_and_16_9() {
+        let (x, y, w, h) = compute_windowed_projector_bounds(0, 0, 1920, 1080, 1.0);
+        assert_eq!(w, 1120);
+        assert_eq!(h, 630);
+        assert_eq!(x, 400);
+        assert_eq!(y, 225);
+
+        let (sx, sy, sw, sh) = compute_windowed_projector_bounds(100, 50, 1366, 768, 1.0);
+        assert!(sw >= 640 && sw <= 1120);
+        assert!(sh >= 360 && sh <= 630);
+        assert!(sx > 100 && sy > 50);
     }
 }

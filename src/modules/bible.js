@@ -1,4 +1,4 @@
-import { BIBLE_BOOKS_CATALOG } from '../config/bibleCatalog.js';
+import { BIBLE_BOOKS_CATALOG, ENGLISH_BOOK_NAMES } from '../config/bibleCatalog.js';
 import { parseBiblePackZip } from './biblePack.js';
 import {
   ICON_BOOK,
@@ -18,6 +18,7 @@ import {
   isDemoPlaylistSlide,
   isDemoSermon
 } from '../config/demoBibles.js';
+import { t } from '../core/i18n.js';
 import { platform } from '../core/platform.js';
 import { state } from '../core/state.js';
 import { idbDelete, idbGetAllEntries, idbPut, saveLocal } from '../core/storage.js';
@@ -31,6 +32,15 @@ import {
   showToast
 } from '../core/utils.js';
 import { setFocusedSection } from './layout.js';
+import {
+  buildInterlinearFullSlide,
+  buildInterlinearWordFlowElement,
+  ensureInterlinearBookLoaded,
+  getInterlinearChapter,
+  getInterlinearVerse,
+  hideInterlinearTooltip,
+  renderLexiconDrawer
+} from './interlinear.js';
 import { addSlideToPlaylist, projectSlideLive, renderPlaylist } from './sermon.js';
 import { renderStage } from './stage.js';
 
@@ -175,12 +185,14 @@ function renderLanguageBadgeHtml(item) {
   const info = getBibleLanguageInfo(item);
   if (!info) return '';
   if (info.key === 'es') {
-    return '<span data-lang-badge="es" title="Idioma: Español" class="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 border border-amber-200/80 dark:border-amber-800/60 text-[9px] font-bold shrink-0">Español</span>';
+    const lbl = t('bible.langEs');
+    return `<span data-lang-badge="es" title="${escapeHtml(t('bible.langTooltip', { lang: lbl }))}" class="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 border border-amber-200/80 dark:border-amber-800/60 text-[9px] font-bold shrink-0">${escapeHtml(lbl)}</span>`;
   }
   if (info.key === 'en') {
-    return '<span data-lang-badge="en" title="Idioma: Inglés" class="px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-900/40 text-sky-900 dark:text-sky-200 border border-sky-200/80 dark:border-sky-800/60 text-[9px] font-bold shrink-0">Inglés</span>';
+    const lbl = t('bible.langEn');
+    return `<span data-lang-badge="en" title="${escapeHtml(t('bible.langTooltip', { lang: lbl }))}" class="px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-900/40 text-sky-900 dark:text-sky-200 border border-sky-200/80 dark:border-sky-800/60 text-[9px] font-bold shrink-0">${escapeHtml(lbl)}</span>`;
   }
-  return `<span data-lang-badge="${escapeHtml(info.key)}" title="Idioma: ${escapeHtml(info.label)}" class="px-1.5 py-0.5 rounded bg-alba-inset text-alba-ink  text-[9px] font-bold shrink-0">${escapeHtml(info.label)}</span>`;
+  return `<span data-lang-badge="${escapeHtml(info.key)}" title="${escapeHtml(t('bible.langTooltip', { lang: info.label }))}" class="px-1.5 py-0.5 rounded bg-alba-inset text-alba-ink  text-[9px] font-bold shrink-0">${escapeHtml(info.label)}</span>`;
 }
 
 export function parseBibleJsonObject(parsed, fallbackName, meta = {}) {
@@ -449,13 +461,13 @@ export function updateDemoModeUI() {
   const on = Boolean(state.demoModeEnabled);
 
   if (badge) {
-    badge.textContent = on ? 'Activados' : 'Desactivados';
+    badge.textContent = on ? t('settings.demoOn') : t('settings.demoOff');
     badge.className = `px-2 py-0.5 rounded-full text-[10px] font-bold ${
       on ? 'bg-alba-accent text-alba-accent-ink' : 'bg-alba-inset text-alba-accent'
     }`;
   }
   if (btn) {
-    btn.textContent = on ? 'Quitar datos de prueba' : 'Activar datos de prueba';
+    btn.textContent = on ? t('settings.demoDisableBtn') : t('settings.demoEnableBtn');
     btn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition ${
       on
         ? 'bg-alba-danger-soft text-alba-danger hover:bg-red-200'
@@ -555,7 +567,7 @@ export async function reloadConfiguredBible() {
 export function renderBibleTabs() {
   document.querySelectorAll('.bible-tab-btn').forEach((btn) => {
     const active = btn.dataset.bibleTab === state.activeBibleTab;
-    btn.className = `bible-tab-btn flex-1 min-w-0 px-1.5 py-1 rounded-md text-[11px] font-semibold text-center whitespace-nowrap truncate transition ${
+    btn.className = `bible-tab-btn flex-1 min-w-0 px-1 py-1 rounded-md text-[11px] font-semibold text-center whitespace-nowrap truncate transition ${
       active
         ? 'bg-alba-elevated text-alba-ink shadow-sm'
         : 'text-alba-ink-3 hover:text-alba-ink '
@@ -563,7 +575,52 @@ export function renderBibleTabs() {
   });
   document.getElementById('bibleViewRead')?.classList.toggle('hidden', state.activeBibleTab !== 'read');
   document.getElementById('bibleViewSearch')?.classList.toggle('hidden', state.activeBibleTab !== 'search');
+  document.getElementById('bibleViewStrong')?.classList.toggle('hidden', state.activeBibleTab !== 'strong');
   document.getElementById('bibleViewSaved')?.classList.toggle('hidden', state.activeBibleTab !== 'saved');
+  renderVersionSelectorBar();
+  updateInterlinearToggleUI();
+}
+
+export function updateInterlinearToggleUI() {
+  const btn = document.getElementById('btnToggleInterlinear');
+  if (!btn) return;
+  const active = Boolean(state.interlinear?.enabled);
+  btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  btn.className = active
+    ? 'px-2 rounded-lg border border-alba-accent bg-alba-accent text-alba-accent-ink text-[10px] font-semibold shrink-0 inline-flex items-center gap-1 transition'
+    : 'px-2 rounded-lg border border-alba-border bg-alba-elevated hover:bg-alba-hover text-[10px] font-semibold text-alba-ink shrink-0 inline-flex items-center gap-1 transition';
+}
+
+export function getVersionVerseText(versionObj, bookName, chapterStr, verseNum) {
+  if (!versionObj?.books) return '';
+  const chStr = String(chapterStr);
+  const vStr = String(verseNum);
+  const candidates = [bookName];
+  const noAccent = normalize(bookName);
+  const matchMeta = BIBLE_BOOKS_CATALOG.find(
+    (b) => normalize(b.name) === noAccent || b.aliases.includes(noAccent)
+  );
+  if (matchMeta) {
+    if (!candidates.includes(matchMeta.name)) candidates.push(matchMeta.name);
+    const plainEs = matchMeta.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (!candidates.includes(plainEs)) candidates.push(plainEs);
+    const enName = ENGLISH_BOOK_NAMES[matchMeta.name];
+    if (enName && !candidates.includes(enName)) candidates.push(enName);
+    if (matchMeta.name === 'Salmos' && !candidates.includes('Psalm')) candidates.push('Psalm');
+    if (matchMeta.name === 'Cantares' && !candidates.includes('Song of Songs')) candidates.push('Song of Songs');
+  }
+  for (const name of candidates) {
+    const ch = versionObj.books?.[name]?.[chStr];
+    if (ch && ch[vStr] != null) return String(ch[vStr]);
+  }
+  return '';
+}
+
+export function getPrimaryVerseText(bookName, chapterStr, verseNum) {
+  const active = getActiveVersions();
+  const primary = active[0];
+  if (!primary) return '';
+  return getVersionVerseText(primary, bookName, chapterStr, verseNum);
 }
 
 export function renderDualVersionSelects() {
@@ -631,6 +688,13 @@ export function renderVersionSelectorBar() {
     return;
   }
 
+  if (state.activeBibleTab !== 'read') {
+    bar.classList.add('hidden');
+    bar.classList.remove('flex');
+    updateVersionCarouselControls();
+    return;
+  }
+
   bar.classList.remove('hidden');
   bar.classList.add('flex');
   container.innerHTML = '';
@@ -688,20 +752,20 @@ export function renderBundledBiblesList() {
   listEl.innerHTML = '';
 
   if (bundledBiblesStatus === 'loading') {
-    if (hintEl) hintEl.textContent = 'Buscando Biblias instaladas...';
+    if (hintEl) hintEl.textContent = t('bible.bundledSearching');
     listEl.innerHTML =
-      '<div class="col-span-full p-3 rounded-xl border border-alba-border  bg-alba-elevated  text-xs text-alba-ink-3  text-center">Cargando catálogo de Biblias incluidas...</div>';
+      `<div class="col-span-full p-3 rounded-xl border border-alba-border bg-alba-elevated text-xs text-alba-ink-3 text-center">${escapeHtml(t('bible.bundledLoading'))}</div>`;
     return;
   }
 
   if (bundledBiblesStatus === 'error') {
-    if (hintEl) hintEl.textContent = 'No se pudo consultar el catálogo de Biblias incluidas.';
+    if (hintEl) hintEl.textContent = t('bible.bundledErrorHint');
     const errBox = document.createElement('div');
     errBox.className =
       'col-span-full p-3 rounded-xl border border-red-300 dark:border-red-800 bg-red-50/90 dark:bg-red-950/50 flex flex-wrap items-center justify-between gap-2';
     errBox.innerHTML = `
-      <p class="text-xs text-red-800 dark:text-red-200 flex-1 min-w-0 break-words">Error al cargar Biblias incluidas: ${escapeHtml(bundledBiblesError || 'Error desconocido')}</p>
-      <button type="button" id="btnRetryBundledBibles" class="px-2.5 py-1 rounded-lg bg-red-700 hover:bg-red-800 text-white text-[11px] font-semibold shrink-0 transition">Reintentar</button>
+      <p class="text-xs text-red-800 dark:text-red-200 flex-1 min-w-0 break-words">${escapeHtml(t('bible.bundledError', { err: bundledBiblesError || '' }))}</p>
+      <button type="button" id="btnRetryBundledBibles" class="px-2.5 py-1 rounded-lg bg-red-700 hover:bg-red-800 text-white text-[11px] font-semibold shrink-0 transition">${escapeHtml(t('common.retry'))}</button>
     `;
     errBox.querySelector('#btnRetryBundledBibles')?.addEventListener('click', () => {
       loadBundledBiblesCatalog();
@@ -713,14 +777,14 @@ export function renderBundledBiblesList() {
   if (list.length === 0) {
     if (hintEl) {
       hintEl.textContent = platform.isDesktopNative()
-        ? 'No se encontraron Biblias instaladas junto al binario (en la versión portátil o sin instalador puedes cargar tus archivos .JSON manualmente).'
-        : 'Las Biblias incluidas están disponibles al instalar la aplicación de Windows con el instalador.';
+        ? t('bible.bundledEmptyNative')
+        : t('bible.bundledEmptyWeb');
     }
     return;
   }
 
   if (hintEl) {
-    hintEl.textContent = 'Activa o agrega para comparar cualquiera de las Biblias instaladas con Alba.';
+    hintEl.textContent = t('bible.bundledHint');
   }
 
   list.forEach((entry) => {
@@ -737,15 +801,15 @@ export function renderBundledBiblesList() {
         <div class="flex items-center flex-wrap gap-1.5">
           <span class="text-xs font-bold text-alba-ink">${escapeHtml(code)}</span>
           ${renderLanguageBadgeHtml(entry)}
-          ${isPrincipal ? '<span class="px-1.5 py-0.5 rounded bg-alba-accent text-alba-accent-ink text-[9px] font-bold">Principal</span>' : ''}
+          ${isPrincipal ? `<span class="px-1.5 py-0.5 rounded bg-alba-accent text-alba-accent-ink text-[9px] font-bold">${escapeHtml(t('bible.bundledPrimary'))}</span>` : ''}
         </div>
-        <p class="text-[10px] text-alba-ink-3 truncate">${escapeHtml(entry.fullName || `${entry.booksCount || 66} libros`)}</p>
+        <p class="text-[10px] text-alba-ink-3 truncate">${escapeHtml(entry.fullName || t('bible.bundledBooksCount', { n: entry.booksCount || 66 }))}</p>
       </div>
       <div class="flex items-center gap-1 shrink-0">
         ${
           !isLoaded
-            ? `<button type="button" data-bundle-act="load" ${isBusy ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-[10px] font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed">${isBusy ? 'Cargando...' : 'Cargar'}</button>`
-            : `<button type="button" data-bundle-act="default" ${isBusy ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-alba-inset hover:bg-alba-hover text-[10px] font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed">${isBusy ? 'Cargando...' : isPrincipal ? 'Activa' : 'Principal'}</button>`
+            ? `<button type="button" data-bundle-act="load" ${isBusy ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-[10px] font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed">${escapeHtml(isBusy ? t('bible.bundledLoadingBtn') : t('bible.bundledLoadBtn'))}</button>`
+            : `<button type="button" data-bundle-act="default" ${isBusy ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-alba-inset hover:bg-alba-hover text-[10px] font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed">${escapeHtml(isBusy ? t('bible.bundledLoadingBtn') : isPrincipal ? t('bible.bundledActive') : t('bible.bundledPrimary'))}</button>`
         }
       </div>
     `;
@@ -794,7 +858,7 @@ export function renderSettingsBibleList() {
 
   if (state.versions.length === 0) {
     container.innerHTML =
-      '<p class="text-xs text-alba-ink-3 text-center py-4">No hay Biblias cargadas. Elige una Biblia incluida abajo, selecciona un archivo .JSON o activa los datos de prueba.</p>';
+      `<p class="text-xs text-alba-ink-3 text-center py-4">${escapeHtml(t('bible.emptyNoBibles'))}</p>`;
     return;
   }
 
@@ -810,12 +874,12 @@ export function renderSettingsBibleList() {
           <p class="text-xs font-bold text-alba-ink truncate">${escapeHtml(code)}</p>
           ${renderLanguageBadgeHtml(ver)}
           ${ver.isDemo ? '<span class="px-1.5 py-0.5 rounded bg-amber-200 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200 text-[9px] font-bold">DEMO</span>' : ''}
-          ${idx === 0 ? '<span class="px-1.5 py-0.5 rounded bg-alba-inset text-[9px] font-bold">Principal</span>' : ''}
+          ${idx === 0 ? `<span class="px-1.5 py-0.5 rounded bg-alba-inset text-[9px] font-bold">${escapeHtml(t('bible.primaryBadge'))}</span>` : ''}
         </div>
-        <p class="text-[11px] text-alba-ink-3 truncate">${ver.fullName ? `${escapeHtml(ver.fullName)} • ` : ''}${bookCount} libro(s)${ver.filePath ? ` • ${escapeHtml(ver.filePath)}` : ''}</p>
+        <p class="text-[11px] text-alba-ink-3 truncate">${ver.fullName ? `${escapeHtml(ver.fullName)} • ` : ''}${bookCount} ${escapeHtml(t('bible.booksUnit'))}${ver.filePath ? ` • ${escapeHtml(ver.filePath)}` : ''}</p>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" data-del-ver="${escapeHtml(ver.id)}" class="px-2.5 py-1 rounded-lg bg-alba-danger-soft text-alba-danger text-[11px] font-semibold hover:bg-red-200">Quitar</button>
+        <button type="button" data-del-ver="${escapeHtml(ver.id)}" class="px-2.5 py-1 rounded-lg bg-alba-danger-soft text-alba-danger text-[11px] font-semibold hover:bg-red-200">${escapeHtml(t('bible.removeBtn'))}</button>
       </div>
     `;
     row.querySelector('[data-del-ver]').addEventListener('click', () => {
@@ -955,7 +1019,7 @@ export function clearSmartSearch() {
   currentSearchRenderedCount = 0;
   document.getElementById('searchBookFilterWrap')?.classList.add('hidden');
   const feedback = document.getElementById('searchFeedback');
-  if (feedback) feedback.textContent = 'Escribe una cita bíblica o palabra clave.';
+  if (feedback) feedback.textContent = t('bible.searchFeedbackIdle');
   const resultsEl = document.getElementById('searchResultsContainer');
   if (resultsEl) resultsEl.innerHTML = '';
 }
@@ -985,7 +1049,7 @@ export function renderMultiVerseBar() {
     if (count > 0) {
       summary.textContent = `${formatCrossVerseItemsRef(items)} (${count})`;
     } else {
-      summary.textContent = 'Selecciona varios versículos (incluso de distintos libros)';
+      summary.textContent = t('bible.multiSummaryEmpty');
     }
   }
   if (btnProj) btnProj.disabled = count === 0;
@@ -1161,6 +1225,9 @@ export function navigateBibleHistory(delta) {
   }
 
   projectSlideLive(slide, { navSource: 'bible', skipHistory: true });
+  if (verse != null && !(Array.isArray(entry.verseItems) && entry.verseItems.length > 1) && !(Array.isArray(entry.verseNums) && entry.verseNums.length > 1)) {
+    maybeUpgradeLiveSlideToInterlinear(book, String(chapter), Number(verse), { navSource: 'bible' });
+  }
   renderBibleTabs();
   updateLocationLabels();
   renderMultiVerseBar();
@@ -1258,6 +1325,7 @@ export function navigateBibleVerse(delta) {
   updateLocationLabels();
   renderMultiVerseBar();
   projectSlideLive(slide, { navSource: 'bible' });
+  maybeUpgradeLiveSlideToInterlinear(targetBook, targetChapter, targetVerse, { navSource: 'bible' });
   renderChapterVerses();
 
   const card = document.getElementById(`verse-card-${targetVerse}`);
@@ -1273,7 +1341,7 @@ export function updateLocationLabels() {
   const v = document.getElementById('labelSelectedVerse');
   if (b) b.textContent = state.selectedBook || '—';
   if (c) c.textContent = state.selectedChapter || '—';
-  if (v) v.textContent = state.selectedVerseFilter ? `v.${state.selectedVerseFilter}` : 'Todos';
+  if (v) v.textContent = state.selectedVerseFilter ? `v.${state.selectedVerseFilter}` : t('bible.all');
 }
 
 function setActivePicker(name) {
@@ -1506,22 +1574,16 @@ export function openVerseInReadTab(bookName, chapterStr, verseNum, { project = t
   setFocusedSection('bible');
 
   if (singleVersion) {
-    projectSlideLive(
-      {
-        type: 'verse',
-        reference: `${bookName} ${chapterStr}:${targetNum}`,
-        versionCode: singleVersion.versionName,
-        book: bookName,
-        chapter: String(chapterStr),
-        verse: targetNum,
-        text: singleVersion.text
-      },
-      { navSource: 'bible' }
-    );
+    const sl = getProjectionSlide(bookName, chapterStr, targetNum, { singleVersion });
+    if (sl) {
+      projectSlideLive(sl, { navSource: 'bible' });
+      maybeUpgradeLiveSlideToInterlinear(bookName, chapterStr, targetNum, { singleVersion, navSource: 'bible' });
+    }
   } else if (project) {
     const sl = getProjectionSlide(state.selectedBook, state.selectedChapter, targetNum);
     if (sl) {
       projectSlideLive(sl, { navSource: 'bible' });
+      maybeUpgradeLiveSlideToInterlinear(state.selectedBook, state.selectedChapter, targetNum, { navSource: 'bible' });
     }
   }
 
@@ -1571,36 +1633,153 @@ function getComparisonVersions() {
   return active.length >= 2 ? active : null;
 }
 
-export function getProjectionSlide(book, ch, vn) {
+export function isInterlinearProjectionActive() {
+  return Boolean(state.interlinear?.enabled && state.interlinear?.projectWithInterlinear);
+}
+
+export function getProjectionSlide(book, ch, vn, { allowInterlinear = true, singleVersion = null } = {}) {
   const ref = `${book} ${ch}:${vn}`;
-  const compVers = getComparisonVersions();
+  const chStr = String(ch);
+  const vNum = Number(vn);
+  const compVers = singleVersion ? null : getComparisonVersions();
+
+  if (allowInterlinear && isInterlinearProjectionActive()) {
+    const ilVerse = getInterlinearVerse(book, chStr, vNum);
+    if (ilVerse && Array.isArray(ilVerse.words) && ilVerse.words.length > 0) {
+      let translations = [];
+      if (singleVersion) {
+        const label = singleVersion.versionName || singleVersion.short || singleVersion.label || '';
+        translations = [{ short: label, label, text: singleVersion.text || '' }];
+      } else if (compVers) {
+        translations = compVers
+          .map((v) => {
+            const label = getVersionDisplayCode(v);
+            const text = v.books?.[book]?.[chStr]?.[String(vNum)];
+            return text ? { short: label, label, text } : null;
+          })
+          .filter(Boolean);
+      } else {
+        translations = buildVerseEntries(book, chStr, vNum).map((e) => ({
+          short: e.versionName,
+          label: e.versionName,
+          text: e.text
+        }));
+      }
+      return buildInterlinearFullSlide({
+        book: ilVerse.book,
+        chapter: ilVerse.chapter,
+        verse: ilVerse.verse,
+        words: ilVerse.words,
+        meta: { dir: ilVerse.dir, lang: ilVerse.lang, testament: ilVerse.testament },
+        translations
+      });
+    }
+  }
+
+  if (singleVersion) {
+    return {
+      type: 'verse',
+      reference: ref,
+      versionCode: singleVersion.versionName || '',
+      book,
+      chapter: chStr,
+      verse: vNum,
+      text: singleVersion.text
+    };
+  }
+
   if (compVers) {
     const comps = compVers
-      .map((v) => ({ label: getVersionDisplayCode(v), text: v.books?.[book]?.[ch]?.[String(vn)] }))
+      .map((v) => ({ label: getVersionDisplayCode(v), text: v.books?.[book]?.[chStr]?.[String(vNum)] }))
       .filter((c) => c.text);
     if (comps.length >= 2) {
       return {
         type: 'compare',
         reference: ref,
         book,
-        chapter: String(ch),
-        verse: Number(vn),
+        chapter: chStr,
+        verse: vNum,
         comparisons: comps,
         text: comps.map((c) => c.text).join(' | ')
       };
     }
   }
-  const e = buildVerseEntries(book, ch, vn)[0];
+  const e = buildVerseEntries(book, chStr, vNum)[0];
   if (!e) return null;
   return {
     type: 'verse',
     reference: ref,
     versionCode: state.versions.length > 1 ? e.versionName : '',
     book,
-    chapter: String(ch),
-    verse: Number(vn),
+    chapter: chStr,
+    verse: vNum,
     text: e.text
   };
+}
+
+export function maybeUpgradeLiveSlideToInterlinear(book, ch, vn, { singleVersion = null, navSource = 'bible' } = {}) {
+  if (!isInterlinearProjectionActive() || !book || ch == null || vn == null) return;
+  const chStr = String(ch);
+  const vNum = Number(vn);
+  const existing = getInterlinearVerse(book, chStr, vNum);
+  if (existing && Array.isArray(existing.words) && existing.words.length > 0) return;
+
+  ensureInterlinearBookLoaded(book).then((ok) => {
+    if (!ok || !isInterlinearProjectionActive()) return;
+    const live = state.liveSlide;
+    if (!live) return;
+    const liveRefParsed = parseCitationQuery(live.reference || '');
+    const liveBook = live.book || liveRefParsed?.book;
+    const liveCh = live.chapter != null && live.chapter !== '' ? String(live.chapter) : liveRefParsed ? String(liveRefParsed.chapter) : '';
+    const liveV = live.verse != null ? Number(live.verse) : liveRefParsed?.verseStart;
+    if (String(liveBook) !== String(book) || liveCh !== chStr || Number(liveV) !== vNum) return;
+
+    const ilSlide = getProjectionSlide(book, chStr, vNum, { singleVersion });
+    if (ilSlide?.type === 'interlinear') {
+      projectSlideLive(ilSlide, { navSource: state.activeNavSource || navSource, skipHistory: true });
+    }
+  });
+}
+
+export function resolveVerseSlideForLive(target, fallbackSlide, opts = {}) {
+  if (!target?.book || target.chapter == null || target.verse == null) return fallbackSlide;
+  const isMulti =
+    (Array.isArray(fallbackSlide?.verseItems) && fallbackSlide.verseItems.length > 1) ||
+    (Array.isArray(fallbackSlide?.verseNums) && fallbackSlide.verseNums.length > 1);
+  if (isMulti) return fallbackSlide;
+  if (!isInterlinearProjectionActive()) return fallbackSlide;
+
+  const chStr = String(target.chapter);
+  const vNum = Number(target.verse);
+  const ilSlide = getProjectionSlide(target.book, chStr, vNum);
+  if (ilSlide?.type === 'interlinear') return ilSlide;
+  maybeUpgradeLiveSlideToInterlinear(target.book, chStr, vNum, { navSource: opts.navSource || 'bible' });
+  return fallbackSlide;
+}
+
+export function syncLiveSlideWithInterlinearMode() {
+  const live = state.liveSlide;
+  if (!live || !['verse', 'compare', 'interlinear'].includes(live.type)) return false;
+  const isMulti =
+    (Array.isArray(live.verseItems) && live.verseItems.length > 1) ||
+    (Array.isArray(live.verseNums) && live.verseNums.length > 1);
+  if (isMulti) return false;
+
+  let book = live.book || '';
+  let ch = live.chapter != null && live.chapter !== '' ? String(live.chapter) : '';
+  let vn = live.verse != null ? Number(live.verse) : null;
+  if (!book || !ch || vn == null || Number.isNaN(vn)) {
+    const parsed = parseCitationQuery(live.reference || '');
+    if (!parsed || (parsed.verseEnd && parsed.verseEnd !== parsed.verseStart)) return false;
+    book = parsed.book;
+    ch = String(parsed.chapter);
+    vn = Number(parsed.verseStart || 1);
+  }
+  const next = getProjectionSlide(book, ch, vn);
+  if (!next) return false;
+  projectSlideLive(next, { navSource: state.activeNavSource || 'bible', skipHistory: true });
+  maybeUpgradeLiveSlideToInterlinear(book, ch, vn, { navSource: state.activeNavSource || 'bible' });
+  return true;
 }
 
 function toggleMultiVerseItem(verseNum, bookName = state.selectedBook, chapterStr = state.selectedChapter) {
@@ -1733,14 +1912,18 @@ function createMultiVersionVerseCard(bookName, chapterStr, verseNum, highlight =
     <div class="flex items-start gap-2">
       <div class="flex-1 min-w-0">${bodyHtml}</div>
       <div class="flex items-center gap-0.5 shrink-0 -mt-0.5 -mr-1">
-        <button type="button" data-action="quick-add" title="Enviar al Estudio" aria-label="Enviar al Estudio" class="p-1 rounded-md hover:bg-alba-hover text-alba-ink-3 hover:text-alba-accent">${ICON_PLUS}</button>
-        <button type="button" data-action="menu" title="Más acciones" aria-label="Más acciones" class="p-1 rounded-md hover:bg-alba-hover text-alba-ink-3 hover:text-alba-ink">${ICON_DOTS}</button>
+        <button type="button" data-action="menu" title="${escapeHtml(t('menu.moreActions'))}" aria-label="${escapeHtml(t('menu.moreActions'))}" class="p-1 rounded-md hover:bg-alba-hover text-alba-ink-3 hover:text-alba-ink">${ICON_DOTS}</button>
       </div>
     </div>
   `;
 
+  if (!fromSearch && state.interlinear?.enabled) {
+    const ilFlow = buildInterlinearWordFlowElement(bookName, chapterStr, verseNum);
+    if (ilFlow) card.appendChild(ilFlow);
+  }
+
   card.classList.add('cursor-pointer', 'select-none');
-  const buildSlideObj = () => getProjectionSlide(bookName, chapterStr, verseNum);
+  const buildSlideObj = () => getProjectionSlide(bookName, chapterStr, verseNum, { allowInterlinear: !fromSearch });
   const projectIt = () => {
     const sl = buildSlideObj();
     if (sl) {
@@ -1753,6 +1936,7 @@ function createMultiVersionVerseCard(bookName, chapterStr, verseNum, highlight =
       state.activeBibleVerseNum = verseNum;
       setFocusedSection('bible');
       projectSlideLive(sl, { navSource: 'bible' });
+      maybeUpgradeLiveSlideToInterlinear(bookName, chapterStr, verseNum, { navSource: 'bible' });
       updateLocationLabels();
       renderMultiVerseBar();
       renderChapterVerses();
@@ -1851,9 +2035,6 @@ function createMultiVersionVerseCard(bookName, chapterStr, verseNum, highlight =
 
     projectIt();
   });
-  card.addEventListener('dblclick', () => {
-    addIt();
-  });
 
   card.querySelectorAll('[data-project-single]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
@@ -1866,18 +2047,11 @@ function createMultiVersionVerseCard(bookName, chapterStr, verseNum, highlight =
         state.selectedVerseNums = [];
         state.activeBibleVerseNum = verseNum;
         setFocusedSection('bible');
-        projectSlideLive(
-          {
-            type: 'verse',
-            reference: baseRef,
-            versionCode: found.versionName,
-            book: bookName,
-            chapter: String(chapterStr),
-            verse: Number(verseNum),
-            text: found.text
-          },
-          { navSource: 'bible' }
-        );
+        const singleSlide = getProjectionSlide(bookName, chapterStr, verseNum, { singleVersion: found });
+        if (singleSlide) {
+          projectSlideLive(singleSlide, { navSource: 'bible' });
+          maybeUpgradeLiveSlideToInterlinear(bookName, chapterStr, verseNum, { singleVersion: found, navSource: 'bible' });
+        }
         updateLocationLabels();
         renderMultiVerseBar();
         renderChapterVerses();
@@ -1919,23 +2093,22 @@ function createMultiVersionVerseCard(bookName, chapterStr, verseNum, highlight =
 }
 
 export function renderChapterVerses() {
+  hideInterlinearTooltip();
   const container = document.getElementById('versesListContainer');
   if (!container) return;
   container.innerHTML = '';
+  updateInterlinearToggleUI();
 
   if (state.versions.length === 0) {
     container.innerHTML = `
       <div class="rounded-2xl bg-alba-elevated  border border-alba-border  p-5 text-center space-y-3">
-        <p class="text-sm font-bold text-alba-ink">No hay ninguna Biblia configurada</p>
-        <p class="text-xs text-alba-ink-3">
-          Carga tu archivo de Biblia (.JSON) para leer y proyectar versículos, o activa los datos de prueba en Configuración.
-        </p>
+        <p class="text-sm font-bold text-alba-ink">${escapeHtml(t('bible.emptyNoBibles'))}</p>
         <div class="flex flex-wrap justify-center gap-2 pt-1">
           <button type="button" id="btnEmptyPickBible" class="px-3.5 py-2 rounded-xl bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-xs font-semibold transition">
-            Cargar archivo de Biblia (.JSON)
+            ${escapeHtml(t('settings.pickBibleFile'))}
           </button>
           <button type="button" id="btnEmptyOpenSettings" class="px-3.5 py-2 rounded-xl bg-alba-inset hover:bg-alba-hover text-xs font-semibold transition">
-            Ir a Configuración
+            ${escapeHtml(t('settings.title'))}
           </button>
         </div>
       </div>
@@ -1964,6 +2137,20 @@ export function renderChapterVerses() {
     const card = createMultiVersionVerseCard(state.selectedBook, state.selectedChapter, vNum, isHl);
     if (card) container.appendChild(card);
   });
+
+  if (state.interlinear?.enabled && state.selectedBook) {
+    const ch = getInterlinearChapter(state.selectedBook, state.selectedChapter);
+    if (!ch) {
+      ensureInterlinearBookLoaded(state.selectedBook).then((loaded) => {
+        if (loaded && state.interlinear?.enabled && state.activeBibleTab === 'read') {
+          renderChapterVerses();
+        }
+      });
+    }
+    renderLexiconDrawer();
+  } else {
+    renderLexiconDrawer();
+  }
 }
 
 function parseCitationQuery(rawQuery) {
@@ -2182,10 +2369,16 @@ export function runSmartSearch(opts = {}) {
           <span class="text-xs font-bold">Pasaje completo: ${escapeHtml(citeLabel)}</span>
           <p class="text-xs leading-relaxed">${escapeHtml(combined)}</p>
           <div class="flex flex-wrap gap-1.5">
-            <button type="button" id="btnProjRange" class="px-2.5 py-1 rounded-lg bg-alba-accent text-alba-accent-ink text-[11px] font-semibold">Proyectar rango</button>
-            <button type="button" id="btnAddRange" class="px-2.5 py-1 rounded-lg bg-alba-elevated  border border-alba-border-strong  text-[11px] font-semibold">+ Estudio</button>
+            <button type="button" id="btnProjRange" class="px-2.5 py-1 rounded-lg bg-alba-accent text-alba-accent-ink text-[11px] font-semibold">${escapeHtml(t('bible.projectRange'))}</button>
           </div>
         `;
+        box.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          openFloatingMenu(e, [
+            { label: t('menu.project'), icon: ICON_PLAY, run: () => box.querySelector('#btnProjRange')?.click() },
+            { label: t('menu.addToStudy'), icon: ICON_PLUS, run: () => addSlideToPlaylist({ type: 'verse', reference: citeLabel, text: combined }) }
+          ]);
+        });
         box.querySelector('#btnProjRange').addEventListener('click', () => {
           clearSmartSearch();
           state.selectedBook = parsedCite.book;
@@ -2214,9 +2407,6 @@ export function runSmartSearch(opts = {}) {
             firstCard.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
           }
         });
-        box.querySelector('#btnAddRange').addEventListener('click', () =>
-          addSlideToPlaylist({ type: 'verse', reference: citeLabel, text: combined })
-        );
         resultsEl.appendChild(box);
       }
       targets.forEach((vn) => {
@@ -2311,9 +2501,18 @@ export function renderSavedVerses() {
         <button type="button" data-act="del" class="ml-auto text-[11px] text-alba-ink-3 hover:text-red-600">Quitar</button>
       </div>
     `;
-    card.querySelector('[data-act="proj"]').addEventListener('click', () =>
-      projectSlideLive({ type: 'verse', reference: item.reference, text: item.text })
-    );
+    card.querySelector('[data-act="proj"]').addEventListener('click', () => {
+      const parsed = parseCitationQuery(item.reference || '');
+      if (parsed && (!parsed.verseEnd || parsed.verseEnd === parsed.verseStart)) {
+        const sl = getProjectionSlide(parsed.book, String(parsed.chapter), parsed.verseStart);
+        if (sl) {
+          projectSlideLive(sl, { navSource: 'bible' });
+          maybeUpgradeLiveSlideToInterlinear(parsed.book, String(parsed.chapter), parsed.verseStart, { navSource: 'bible' });
+          return;
+        }
+      }
+      projectSlideLive({ type: 'verse', reference: item.reference, text: item.text });
+    });
     card.querySelector('[data-act="add"]').addEventListener('click', () =>
       addSlideToPlaylist({ type: 'verse', reference: item.reference, text: item.text })
     );
@@ -2581,6 +2780,21 @@ export function bindBibleEvents() {
   document.getElementById('btnBibleHistPrev')?.addEventListener('click', () => navigateBibleHistory(1));
   document.getElementById('btnBibleHistNext')?.addEventListener('click', () => navigateBibleHistory(-1));
   updateBibleHistoryButtons();
+
+  // Toggle modo Interlineal dentro de Leer
+  document.getElementById('btnToggleInterlinear')?.addEventListener('click', () => {
+    if (!state.interlinear) return;
+    state.interlinear.enabled = !state.interlinear.enabled;
+    if (!state.interlinear.enabled) {
+      state.interlinear.selectedWord = null;
+      hideInterlinearTooltip();
+    }
+    saveLocal(state);
+    updateInterlinearToggleUI();
+    renderChapterVerses();
+    syncLiveSlideWithInterlinearMode();
+  });
+  document.getElementById('versesListContainer')?.addEventListener('scroll', hideInterlinearTooltip);
 
   // Selección múltiple de versículos (incluso entre diferentes libros/capítulos)
   document.getElementById('btnToggleMultiVerse')?.addEventListener('click', () => {

@@ -1,5 +1,6 @@
 import { APP_VERSION } from '../config/constants.js';
 import { showAppConfirm } from '../core/dialogs.js';
+import { t } from '../core/i18n.js';
 import { platform } from '../core/platform.js';
 import { defaultCornerStyle, defaultStageConfig, state } from '../core/state.js';
 import { saveLocal } from '../core/storage.js';
@@ -17,6 +18,7 @@ import {
   toggleManualMonitor
 } from '../services/monitors.js';
 import { disableDemoData, enableDemoData, renderSettingsBibleList, updateDemoModeUI } from './bible.js';
+import { syncInterlinearSettingsCheckboxes } from './interlinear.js';
 import { resetSectionOrder } from './layout.js';
 import { startOnboardingTour } from './onboarding.js';
 import { renderPraise } from './praise.js';
@@ -36,7 +38,7 @@ export function renderMonitorsList() {
   const detecting = Boolean(state.monitors.detecting) || isDetectingMonitors();
   if (detectBtn) {
     detectBtn.disabled = detecting;
-    detectBtn.textContent = detecting ? 'Detectando...' : 'Detectar pantallas';
+    detectBtn.textContent = detecting ? t('settings.detectingScreens') : t('settings.detectScreens');
     detectBtn.classList.toggle('opacity-60', detecting);
     detectBtn.classList.toggle('cursor-not-allowed', detecting);
   }
@@ -44,10 +46,18 @@ export function renderMonitorsList() {
   if (launchBtn) {
     const presenting = isPresentingProjector();
     launchBtn.disabled = presenting;
-    launchBtn.textContent = presenting ? 'Abriendo...' : 'Presentar ahora';
+    launchBtn.textContent = presenting ? t('settings.opening') : t('settings.presentNow');
     launchBtn.classList.toggle('opacity-60', presenting);
     launchBtn.classList.toggle('cursor-not-allowed', presenting);
   }
+  const sameMode = state.monitors.sameScreenMode === 'fullscreen' ? 'fullscreen' : 'windowed';
+  document.querySelectorAll('[data-cfg-same-screen]').forEach((b) => {
+    const active = b.dataset.cfgSameScreen === sameMode;
+    b.className = active
+      ? 'px-2 py-1 rounded-md text-[10px] font-semibold bg-alba-accent text-alba-accent-ink transition'
+      : 'px-2 py-1 rounded-md text-[10px] font-semibold text-alba-ink-3 hover:text-alba-ink transition';
+    b.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
 
   if (!container) return;
   container.innerHTML = '';
@@ -56,7 +66,7 @@ export function renderMonitorsList() {
     const loadBanner = document.createElement('div');
     loadBanner.className =
       'p-3 rounded-xl border border-alba-border-strong  bg-alba-elevated  text-xs text-alba-ink  font-medium';
-    loadBanner.textContent = 'Detectando pantallas conectadas...';
+    loadBanner.textContent = t('monitors.detectingBanner');
     container.appendChild(loadBanner);
   }
 
@@ -72,7 +82,7 @@ export function renderMonitorsList() {
   if (!all.length) {
     const emptyEl = document.createElement('p');
     emptyEl.className = 'text-xs text-alba-ink-3 text-center py-4';
-    emptyEl.textContent = 'No hay pantallas disponibles.';
+    emptyEl.textContent = t('monitors.noneAvailable');
     container.appendChild(emptyEl);
     return;
   }
@@ -89,11 +99,11 @@ export function renderMonitorsList() {
   }`;
   autoCard.innerHTML = `
     <div>
-      <p class="text-xs font-bold">Automático (preferir pantalla secundaria)</p>
-      <p class="text-[11px] opacity-80">Destino actual: ${escapeHtml(resolved.label)} (${resolved.width} × ${resolved.height} px)</p>
+      <p class="text-xs font-bold">${escapeHtml(t('monitors.autoTitle'))}</p>
+      <p class="text-[11px] opacity-80">${escapeHtml(t('monitors.autoTarget', { label: resolved.label, w: resolved.width, h: resolved.height }))}</p>
     </div>
     <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${isAuto ? 'bg-white/20' : 'bg-alba-inset'}">
-      ${isAuto ? 'Activo' : 'Usar Auto'}
+      ${escapeHtml(isAuto ? t('monitors.active') : t('monitors.useAuto'))}
     </span>
   `;
   autoCard.addEventListener('click', () => {
@@ -115,22 +125,22 @@ export function renderMonitorsList() {
         : 'bg-alba-elevated border-alba-border hover:border-alba-border-strong'
     }`;
 
-    const badgeText = scr.isPrimary ? 'Principal' : isManual ? 'Manual' : 'Secundario';
+    const badgeText = scr.isPrimary ? t('monitors.primary') : isManual ? t('monitors.manual') : t('monitors.secondary');
     card.innerHTML = `
       <div class="min-w-0 flex-1">
         <div class="flex items-center flex-wrap gap-1.5">
           <p class="text-xs font-bold truncate max-w-full">${escapeHtml(scr.label)}</p>
-          <span class="text-[10px] px-1.5 py-0.5 rounded ${isSel ? 'bg-white/20' : 'bg-alba-inset'} font-semibold shrink-0">${badgeText}</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded ${isSel ? 'bg-white/20' : 'bg-alba-inset'} font-semibold shrink-0">${escapeHtml(badgeText)}</span>
         </div>
-        <p class="text-[11px] opacity-80 break-words">Resolución: ${scr.width} × ${scr.height} px · Posición (${scr.left}, ${scr.top})</p>
+        <p class="text-[11px] opacity-80 break-words">${escapeHtml(t('monitors.resolutionPos', { w: scr.width, h: scr.height, x: scr.left, y: scr.top }))}</p>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${isSel ? 'bg-white/20' : 'bg-alba-inset'}">
-          ${isSel ? 'Seleccionado' : 'Usar'}
+          ${escapeHtml(isSel ? t('monitors.selected') : t('monitors.use'))}
         </span>
         ${
           isManual
-            ? `<button type="button" data-del-mon="${escapeHtml(scr.id)}" class="px-2 py-1 rounded-lg bg-alba-danger-soft text-alba-danger text-[10px] font-semibold hover:bg-red-200">Quitar</button>`
+            ? `<button type="button" data-del-mon="${escapeHtml(scr.id)}" class="px-2 py-1 rounded-lg bg-alba-danger-soft text-alba-danger text-[10px] font-semibold hover:bg-red-200">${escapeHtml(t('monitors.remove'))}</button>`
             : ''
         }
       </div>
@@ -160,10 +170,10 @@ export function renderMonitorsList() {
     row.className =
       'w-full p-2.5 rounded-xl border border-dashed border-alba-border-strong  flex items-center justify-between gap-2 opacity-75';
     row.innerHTML = `
-      <span class="text-xs">${escapeHtml(m.label)} (deshabilitado)</span>
+      <span class="text-xs">${escapeHtml(m.label)} ${escapeHtml(t('monitors.disabledSuffix'))}</span>
       <div class="flex gap-1.5">
-        <button type="button" data-en class="px-2 py-0.5 rounded bg-alba-inset text-[11px] font-semibold">Habilitar</button>
-        <button type="button" data-rm class="px-2 py-0.5 rounded bg-red-100 text-red-800 text-[11px] font-semibold">Eliminar</button>
+        <button type="button" data-en class="px-2 py-0.5 rounded bg-alba-inset text-[11px] font-semibold">${escapeHtml(t('monitors.enable'))}</button>
+        <button type="button" data-rm class="px-2 py-0.5 rounded bg-red-100 text-red-800 text-[11px] font-semibold">${escapeHtml(t('monitors.delete'))}</button>
       </div>
     `;
     row.querySelector('[data-en]').addEventListener('click', () => toggleManualMonitor(m.id, true));
@@ -192,12 +202,13 @@ export function switchSettingsTab(tab) {
     renderVisualCornersEditor();
   }
   if (tab === 'bibles') renderSettingsBibleList();
+  if (tab === 'interlinear') syncInterlinearSettingsCheckboxes();
   if (tab === 'praise') renderPraise();
 }
 
 export function openSettingsModal(initialTab = 'appearance') {
   const verEl = document.getElementById('cfgAppVersionLabel');
-  if (verEl) verEl.textContent = `Keryx • Versión ${APP_VERSION}`;
+  if (verEl) verEl.textContent = t('settings.versionLabel', { version: APP_VERSION });
   openDialogModal(document.getElementById('settingsModal'));
   switchSettingsTab(initialTab);
 }
@@ -375,14 +386,14 @@ export function bindSettingsEvents() {
     const btn = e.currentTarget;
     isIdentifyingScreens = true;
     btn.disabled = true;
-    btn.textContent = 'Identificando...';
+    btn.textContent = t('settings.identifyingBtn');
     try {
       const all = getAllAvailableMonitors();
       const count = await platform.identifyScreens(all);
       if (count > 0) {
         showToast(`Identificando ${count} pantalla(s)`, 'default');
       } else {
-        showToast('La identificación numerada de pantallas requiere la app de escritorio Alba.', 'warning');
+        showToast('La identificación numerada de pantallas requiere la app de escritorio Keryx.', 'warning');
       }
     } catch (err) {
       showToast('Error al identificar pantallas: ' + (err?.message || err), 'error');
@@ -391,6 +402,14 @@ export function bindSettingsEvents() {
       btn.disabled = false;
       btn.textContent = 'Identificar';
     }
+  });
+
+  document.querySelectorAll('[data-cfg-same-screen]').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.monitors.sameScreenMode = b.dataset.cfgSameScreen === 'fullscreen' ? 'fullscreen' : 'windowed';
+      saveLocal(state);
+      renderMonitorsList();
+    });
   });
 
   document.getElementById('btnLaunchSelectedMonitor')?.addEventListener('click', async () => {

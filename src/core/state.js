@@ -1,5 +1,20 @@
 import { DEFAULT_SECTION_ORDER, DEFAULT_SECTION_WEIGHTS } from '../config/constants.js';
 
+export const defaultInterlinearStageStyle = () => ({
+  hebrewFont: 'Frank Ruhl Libre',
+  greekFont: 'Gentium Plus',
+  hebrewDir: 'rtl',
+  wordScale: 100,
+  metaScale: 100,
+  wordGapPx: 16,
+  showTranslation: true,
+  useCustomColors: false,
+  wordColor: '#F6F1E9',
+  strongColor: '#7DD3FC',
+  morphColor: '#FCD34D',
+  glossColor: '#FDBA74'
+});
+
 export const defaultCornerStyle = () => ({
   matchRefStyle: true,
   fontFamily: 'sans',
@@ -64,6 +79,7 @@ export const defaultStageConfig = () => ({
 
 export const state = {
   uiThemeMode: 'light', // 'light' | 'dark' | 'system'
+  uiLanguage: 'es', // 'es' | 'en'
   versions: [],
   selectedVersionIds: [],
   configuredBiblePath: '',
@@ -82,6 +98,28 @@ export const state = {
   bibleHistoryIndex: -1,
   activePicker: null,
   activeBibleTab: 'read',
+  interlinear: {
+    enabled: false,
+    projectWithInterlinear: false,
+    testament: 'NT', // 'OT' | 'NT'
+    book: 'Juan',
+    chapter: '3',
+    compareVersionIds: [],
+    showStrong: true,
+    showMorph: true,
+    showTranslit: false,
+    showGloss: true,
+    selectedWord: null,
+    stageStyle: defaultInterlinearStageStyle()
+  },
+  strongDict: {
+    testament: 'H', // 'H' | 'G'
+    viewMode: 'list', // 'list' | 'detail'
+    page: 1,
+    selectedCode: 'H1',
+    query: '',
+    returnContext: null
+  },
   activeSermonTab: 'slides',
   activeStageTab: 'typo', // 'typo' | 'bg' | 'ss'
   activeSettingsTab: 'appearance',
@@ -140,6 +178,7 @@ export const state = {
   activeProfileId: null,
   monitors: {
     mode: 'auto', // 'auto' | 'manual'
+    sameScreenMode: 'windowed', // 'windowed' | 'fullscreen'
     selectedId: null,
     detected: [],
     manual: [],

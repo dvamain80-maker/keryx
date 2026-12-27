@@ -76,12 +76,14 @@ describe('Alba v1.0.0 — Flujos integrados de consola y Tauri mockIPC', () => {
     expect(state.liveSlide.type).toBe('verse');
     expect(state.activeNavSource).toBe('bible');
 
-    // Botón rápido + envía al Estudio
-    const prevCount = state.playlist.length;
+    // No debe existir botón explícito + en la tarjeta (se usa menú contextual)
     const quickAddBtn = firstCard.querySelector('[data-action="quick-add"]');
-    expect(quickAddBtn).toBeTruthy();
-    quickAddBtn.click();
-    expect(state.playlist.length).toBe(prevCount + 1);
+    expect(quickAddBtn).toBeNull();
+    expect(firstCard.querySelector('[data-action="menu"]')).toBeTruthy();
+
+    // Toggle Interlineal existe dentro de Leer y reemplaza a Varios
+    expect(document.getElementById('btnToggleInterlinear')).toBeTruthy();
+    expect(document.getElementById('btnToggleMultiVerse')).toBeNull();
 
     // Búsqueda por cita
     document.getElementById('smartSearchInput').value = 'Juan 3:16';

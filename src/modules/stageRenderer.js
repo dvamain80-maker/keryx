@@ -17,7 +17,7 @@ function hexToRgba(hex, opacityPct) {
   return `rgba(${r}, ${g}, ${b}, ${a.toFixed(2)})`;
 }
 
-export function buildStageTextHtml(slide, fontSizePx, lineHeight) {
+export function buildStageTextHtml(slide, fontSizePx, lineHeight, align = 'center') {
   const px = Math.max(10, Math.round(fontSizePx));
 
   if (slide.type === 'compare' && Array.isArray(slide.comparisons) && slide.comparisons.length > 0) {
@@ -36,6 +36,112 @@ export function buildStageTextHtml(slide, fontSizePx, lineHeight) {
         `
           )
           .join('')}
+      </div>
+    `;
+  }
+
+  if (slide.type === 'wordstudy' && slide.wordStudy) {
+    const ws = slide.wordStudy;
+    const wordPx = Math.max(40, Math.round(px * 2.15));
+    const metaPx = Math.max(20, Math.round(px * 0.62));
+    const glossPx = Math.max(28, Math.round(px * 1.05));
+    const defPx = Math.max(20, Math.round(px * 0.58));
+    const isRtl = ws.dir === 'rtl';
+    return `
+      <div class="stage-wordstudy">
+        <div class="stage-ws-word" dir="${isRtl ? 'rtl' : 'ltr'}" lang="${escapeHtml(ws.lang || 'grc')}" style="font-size:${wordPx}px">${escapeHtml(ws.word || '')}</div>
+        <div class="stage-ws-meta" style="font-size:${metaPx}px">
+          ${ws.translit ? `<span style="font-style:italic">${escapeHtml(ws.translit)}</span>` : ''}
+          ${ws.strong ? `<span class="stage-ws-strong">${escapeHtml(ws.strong)}</span>` : ''}
+          ${ws.morph ? `<span style="opacity:0.78">${escapeHtml(ws.morph)}</span>` : ''}
+        </div>
+        ${ws.gloss ? `<div class="stage-ws-gloss" style="font-size:${glossPx}px">"${escapeHtml(ws.gloss)}"</div>` : ''}
+        ${ws.definition ? `<div class="stage-ws-def" style="font-size:${defPx}px">${escapeHtml(ws.definition)}</div>` : ''}
+      </div>
+    `;
+  }
+
+  if (slide.type === 'interlinear' && slide.interlinear) {
+    const il = slide.interlinear;
+    const st = il.stageStyle || {};
+    const isRtl = il.dir === 'rtl' || il.lang === 'he';
+    const flowDir = isRtl && st.hebrewDir === 'ltr' ? 'ltr' : il.dir || 'ltr';
+    const normAlign = ['left', 'center', 'right', 'justify'].includes(align) ? align : 'center';
+    const flowJustify =
+      normAlign === 'center'
+        ? 'center'
+        : normAlign === 'justify'
+          ? 'space-between'
+          : normAlign === 'left'
+            ? flowDir === 'rtl'
+              ? 'flex-end'
+              : 'flex-start'
+            : flowDir === 'rtl'
+              ? 'flex-start'
+              : 'flex-end';
+    const trTextAlign = normAlign;
+    const scaleFactor = Math.max(0.45, Math.min(3.5, px / 48));
+    const wordScale = Math.max(0.5, Math.min(2.0, (Number(st.wordScale) || 100) / 100));
+    const metaScale = Math.max(0.5, Math.min(1.8, (Number(st.metaScale) || 100) / 100));
+    const wordGapPx = Math.max(
+      4,
+      Math.min(64, Math.round((Number(st.wordGapPx) || 16) * Math.max(0.7, Math.min(1.6, scaleFactor))))
+    );
+    const origPx = Math.max(14, Math.round((isRtl ? 52 : 44) * wordScale * scaleFactor));
+    const strongPx = Math.max(9, Math.round(17 * metaScale * scaleFactor));
+    const morphPx = Math.max(8, Math.round(13 * metaScale * scaleFactor));
+    const glossPx = Math.max(10, Math.round(21 * metaScale * scaleFactor));
+    const trPx = Math.max(9, Math.round(16 * metaScale * scaleFactor));
+    const trTextPx = Math.max(12, Math.round(30 * scaleFactor));
+    const trLblPx = Math.max(9, Math.round(14 * scaleFactor));
+
+    const hebStack = st.hebrewFont
+      ? `'${String(st.hebrewFont).replace(/'/g, '')}', 'Frank Ruhl Libre', 'Noto Serif Hebrew', 'Times New Roman', serif`
+      : `'Frank Ruhl Libre', 'Noto Serif Hebrew', 'Times New Roman', serif`;
+    const grcStack = st.greekFont
+      ? `'${String(st.greekFont).replace(/'/g, '')}', 'Gentium Plus', 'EB Garamond', 'Palatino Linotype', Georgia, serif`
+      : `'Gentium Plus', 'EB Garamond', 'Palatino Linotype', Georgia, serif`;
+    const wordFont = isRtl ? hebStack : grcStack;
+
+    const useCustom = Boolean(st.useCustomColors);
+    const wordStyle = `font-size:${origPx}px;font-family:${wordFont};${useCustom && st.wordColor ? `color:${escapeHtml(st.wordColor)};` : ''}`;
+    const strongStyle = `font-size:${strongPx}px;${useCustom && st.strongColor ? `color:${escapeHtml(st.strongColor)};` : ''}`;
+    const morphStyle = `font-size:${morphPx}px;${useCustom && st.morphColor ? `color:${escapeHtml(st.morphColor)};` : ''}`;
+    const glossStyle = `font-size:${glossPx}px;${useCustom && st.glossColor ? `color:${escapeHtml(st.glossColor)};` : ''}`;
+
+    const showTr = st.showTranslation !== false;
+    const trs = showTr && Array.isArray(il.translations) ? il.translations : [];
+    const trCols = Math.min(3, Math.max(1, trs.length));
+    const trHtml =
+      trs.length > 0
+        ? `<div class="stage-il-translations" style="grid-template-columns: repeat(${trCols}, minmax(0, 1fr));">
+            ${trs
+              .map(
+                (tr) => `
+              <div class="stage-il-tr-card" style="text-align:${trTextAlign}">
+                <div class="stage-il-tr-lbl" style="font-size:${trLblPx}px">${escapeHtml(tr.label || '')}</div>
+                <p class="stage-il-tr-text" style="font-size:${trTextPx}px;text-align:${trTextAlign}">${escapeHtml(tr.text || '')}</p>
+              </div>`
+              )
+              .join('')}
+          </div>`
+        : '';
+    const wordsHtml = (il.words || [])
+      .map(
+        (w) => `
+        <div class="stage-il-col">
+          ${il.showStrong && w.s ? `<span class="stage-il-strong" dir="ltr" style="${strongStyle}">${escapeHtml(w.s)}</span>` : ''}
+          <span class="stage-il-word" dir="${isRtl ? 'rtl' : 'ltr'}" data-hebrew="${isRtl ? '1' : '0'}" lang="${escapeHtml(il.lang || 'grc')}" style="${wordStyle}">${escapeHtml(w.w || '')}</span>
+          ${il.showMorph && w.m ? `<span class="stage-il-morph" dir="ltr" style="${morphStyle}">${escapeHtml(w.m)}</span>` : ''}
+          ${il.showTranslit && w.tr ? `<span class="stage-il-tr" dir="ltr" style="font-size:${trPx}px">${escapeHtml(w.tr)}</span>` : ''}
+          ${il.showGloss && w.gloss ? `<span class="stage-il-gloss" dir="ltr" style="${glossStyle}">${escapeHtml(w.gloss)}</span>` : ''}
+        </div>`
+      )
+      .join('');
+    return `
+      <div class="stage-interlinear-wrap">
+        ${trHtml}
+        <div class="stage-il-flow" dir="${flowDir}" style="justify-content:${flowJustify};gap:${Math.round(wordGapPx * 0.75)}px ${wordGapPx}px">${wordsHtml}</div>
       </div>
     `;
   }
@@ -131,7 +237,9 @@ export function renderStageIntoDom(els, payload, frameWidth) {
   stageEl.style.height = `${stageH}px`;
   stageEl.style.transformOrigin = '0 0';
   stageEl.style.transform = `scale(${scale})`;
-  stageEl.style.padding = `${paddingPct}%`;
+  const padX = Math.round((stageW * paddingPct) / 100);
+  const padY = Math.round((stageH * paddingPct) / 100);
+  stageEl.style.padding = `${padY}px ${padX}px`;
   stageEl.style.color = cfg.textColor;
   const appFontCss = getFontFamilyCss(cfg.fontFamily);
   stageEl.style.fontFamily = appFontCss;
@@ -368,7 +476,7 @@ export function renderStageIntoDom(els, payload, frameWidth) {
   els.blackout.classList.toggle('hidden', !cfg.isBlackout);
   els.blackout.style.display = cfg.isBlackout ? 'flex' : 'none';
 
-  const hasVisibleText = !useRichPptxLayer && (Boolean(String(slide.text || '').trim()) || slide.type === 'compare');
+  const hasVisibleText = !useRichPptxLayer && (Boolean(String(slide.text || '').trim()) || slide.type === 'compare' || slide.type === 'wordstudy' || slide.type === 'interlinear');
   els.textCont.style.fontWeight = cfg.bold ? '700' : '400';
   els.textCont.style.fontStyle = cfg.italic ? 'italic' : 'normal';
   els.textCont.style.letterSpacing = `${letterEm}em`;
@@ -376,7 +484,7 @@ export function renderStageIntoDom(els, payload, frameWidth) {
   els.textCont.style.textJustify = cfg.align === 'justify' ? 'inter-word' : '';
   els.textCont.style.overflowWrap = 'break-word';
   els.textCont.style.wordBreak = 'break-word';
-  els.textCont.innerHTML = hasVisibleText ? buildStageTextHtml(slide, fitPx, cfg.lineHeight) : '';
+  els.textCont.innerHTML = hasVisibleText ? buildStageTextHtml(slide, fitPx, cfg.lineHeight, cfg.align) : '';
 
   const hideRefForPptxGraphic =
     useRichPptxLayer || (slide.type === 'pptx' && !String(slide.text || '').trim() && showLegacyImageLayer);
@@ -411,7 +519,11 @@ export function renderStageIntoDom(els, payload, frameWidth) {
     els.centerZone.clientWidth > 0
   ) {
     const overflows = () =>
+      els.slideWrap.scrollHeight > els.centerZone.clientHeight + 1 ||
+      els.slideWrap.offsetHeight > els.centerZone.clientHeight + 1 ||
       els.centerZone.scrollHeight > els.centerZone.clientHeight + 1 ||
+      els.slideWrap.scrollWidth > els.centerZone.clientWidth + 1 ||
+      els.textCont.scrollWidth > els.centerZone.clientWidth + 1 ||
       els.centerZone.scrollWidth > els.centerZone.clientWidth + 1;
     if (overflows()) {
       let lo = 10;
@@ -419,7 +531,7 @@ export function renderStageIntoDom(els, payload, frameWidth) {
       let best = 10;
       while (lo <= hi) {
         const mid = Math.floor((lo + hi) / 2);
-        els.textCont.innerHTML = buildStageTextHtml(slide, mid, cfg.lineHeight);
+        els.textCont.innerHTML = buildStageTextHtml(slide, mid, cfg.lineHeight, cfg.align);
         if (!overflows()) {
           best = mid;
           lo = mid + 1;
@@ -427,7 +539,7 @@ export function renderStageIntoDom(els, payload, frameWidth) {
           hi = mid - 1;
         }
       }
-      els.textCont.innerHTML = buildStageTextHtml(slide, best, cfg.lineHeight);
+      els.textCont.innerHTML = buildStageTextHtml(slide, best, cfg.lineHeight, cfg.align);
     }
   }
 

@@ -1,4 +1,5 @@
 import { ICON_ARROW_DOWN, ICON_ARROW_UP, ICON_CLOSE_SECTION, ICON_EDIT, ICON_PLAY, ICON_TRASH } from '../config/constants.js';
+import { t } from '../core/i18n.js';
 import { state } from '../core/state.js';
 import { saveLocal } from '../core/storage.js';
 import { closeAnimatedEl, downloadJson, escapeHtml, openAnimatedEl, openFloatingMenu, showToast } from '../core/utils.js';
@@ -9,6 +10,7 @@ import { updateTimerProjectionButtonUI } from './timer.js';
 let onExternalSlideActivated = null;
 let onHistoryChangedHook = null;
 let onHistoryNavigateHook = null;
+let onResolveLiveSlideHook = null;
 let editingSlideIndex = -1;
 let editingOriginalSnapshot = null;
 
@@ -22,6 +24,18 @@ export function setHistoryChangedHook(fn) {
 
 export function setHistoryNavigateHook(fn) {
   onHistoryNavigateHook = fn;
+}
+
+export function setResolveLiveSlideHook(fn) {
+  onResolveLiveSlideHook = fn;
+}
+
+function resolveLiveSlideForProjection(target, slide) {
+  if (target && typeof onResolveLiveSlideHook === 'function') {
+    const resolved = onResolveLiveSlideHook(target, slide);
+    if (resolved) return resolved;
+  }
+  return slide;
 }
 
 function resolveHistoryVerseTarget(h) {
@@ -91,7 +105,7 @@ export function renderHistory() {
   c.innerHTML = '';
 
   if (state.history.length === 0) {
-    c.innerHTML = '<p class="text-xs text-alba-ink-3 text-center py-8">Aún no has proyectado versículos.</p>';
+    c.innerHTML = `<p class="text-xs text-alba-ink-3 text-center py-8">${escapeHtml(t('sermon.emptyHistory'))}</p>`;
     return;
   }
 
@@ -100,7 +114,7 @@ export function renderHistory() {
     const target = resolveHistoryVerseTarget(h);
     const card = document.createElement('div');
     card.className = 'rounded-xl p-2.5 border bg-alba-elevated border-alba-border hover:border-alba-border-strong cursor-pointer transition';
-    if (target) card.title = 'Clic para abrir y proyectar en Leer';
+    if (target) card.title = t('sermon.historyJumpTitle');
     card.innerHTML = `
       <div class="flex items-center justify-between gap-2">
         <p class="text-xs font-bold truncate">${escapeHtml(h.reference)}</p>
@@ -108,8 +122,7 @@ export function renderHistory() {
       </div>
       <p class="text-xs opacity-80 alba-clamp-2 mt-0.5">${escapeHtml(h.text)}</p>
       <div class="flex items-center gap-1.5 pt-1.5">
-        <button type="button" data-act="proj" class="px-2.5 py-1 rounded-lg bg-alba-accent text-alba-accent-ink text-[11px] font-semibold">Proyectar</button>
-        <button type="button" data-act="add" class="px-2.5 py-1 rounded-lg bg-alba-inset text-[11px] font-medium">+ Estudio</button>
+        <button type="button" data-act="proj" class="px-2.5 py-1 rounded-lg bg-alba-accent text-alba-accent-ink text-[11px] font-semibold">${escapeHtml(t('sermon.project'))}</button>
       </div>
     `;
     const slide = {
@@ -131,13 +144,17 @@ export function renderHistory() {
         projectSlideLive(slide);
       }
     });
+    card.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openFloatingMenu(e, [
+        { label: t('sermon.project'), icon: ICON_PLAY, run: () => projectSlideLive(resolveLiveSlideForProjection(target, slide)) },
+        { label: t('menu.addToStudy'), icon: ICON_PLUS, run: () => addSlideToPlaylist(slide) }
+      ]);
+    });
     card.querySelector('[data-act="proj"]').addEventListener('click', (e) => {
       e.stopPropagation();
-      projectSlideLive(slide);
-    });
-    card.querySelector('[data-act="add"]').addEventListener('click', (e) => {
-      e.stopPropagation();
-      addSlideToPlaylist(slide);
+      projectSlideLive(resolveLiveSlideForProjection(target, slide));
     });
     c.appendChild(card);
   });
@@ -176,7 +193,8 @@ export function selectPlaylistSlide(idx) {
   setFocusedSection('sermon');
   state.activeNavSource = 'playlist';
   state.activePlaylistIndex = idx;
-  state.liveSlide = state.playlist[idx];
+  const rawSlide = state.playlist[idx];
+  state.liveSlide = resolveLiveSlideForProjection(resolveHistoryVerseTarget(rawSlide), rawSlide);
   logHistory(state.liveSlide);
   state.stage.isBlackout = false;
   state.stage.isClearText = false;
@@ -206,14 +224,14 @@ export function renderPlaylist() {
   const countEl = document.getElementById('slidesCount');
   if (countEl) countEl.textContent = String(state.playlist.length);
   const titlePrev = document.getElementById('sermonTitlePreview');
-  if (titlePrev) titlePrev.textContent = state.sermon.title || 'Sin título';
+  if (titlePrev) titlePrev.textContent = state.sermon.title || t('sermon.untitled');
   const container = document.getElementById('playlistContainer');
   if (!container) return;
   container.innerHTML = '';
 
   if (state.playlist.length === 0) {
     container.innerHTML =
-      '<p class="text-xs text-alba-ink-3 text-center py-8">Agrega versículos, alabanzas PPTX o crea una diapositiva de título.</p>';
+      `<p class="text-xs text-alba-ink-3 text-center py-8">${escapeHtml(t('sermon.emptySlides'))}</p>`;
     return;
   }
 
@@ -226,14 +244,14 @@ export function renderPlaylist() {
 
     const badge =
       slide.type === 'compare'
-        ? '<span class="px-1.5 py-0.5 rounded bg-alba-inset dark:bg-alba-accent text-[10px] font-bold">COMPARACIÓN</span>'
+        ? `<span class="px-1.5 py-0.5 rounded bg-alba-inset text-alba-ink border border-alba-border text-[10px] font-bold">${escapeHtml(t('sermon.badgeCompare'))}</span>`
         : slide.type === 'pptx'
-          ? '<span class="px-1.5 py-0.5 rounded bg-amber-200 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 text-[10px] font-bold">ALABANZA</span>'
+          ? `<span class="px-1.5 py-0.5 rounded bg-amber-200 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 text-[10px] font-bold">${escapeHtml(t('sermon.badgeWorship'))}</span>`
           : slide.type === 'custom'
-            ? '<span class="px-1.5 py-0.5 rounded bg-alba-inset text-[10px] font-bold">TÍTULO</span>'
-            : '<span class="px-1.5 py-0.5 rounded bg-alba-accent dark:bg-alba-elevated0/20 text-[10px] font-bold">VERSÍCULO</span>';
+            ? `<span class="px-1.5 py-0.5 rounded bg-alba-inset text-alba-ink text-[10px] font-bold">${escapeHtml(t('sermon.badgeTitle'))}</span>`
+            : `<span class="px-1.5 py-0.5 rounded bg-alba-accent text-alba-accent-ink text-[10px] font-bold">${escapeHtml(t('sermon.badgeVerse'))}</span>`;
 
-    const previewText = slide.text || (slide.isImageOnly ? '(Diapositiva con imagen)' : '');
+    const previewText = slide.text || (slide.isImageOnly ? t('sermon.imageSlideFallback') : '');
 
     const card = document.createElement('div');
     card.dataset.playlistIdx = String(idx);
@@ -247,13 +265,13 @@ export function renderPlaylist() {
         <div class="flex items-center flex-wrap gap-1.5 min-w-0">
           <span class="w-5 h-5 rounded-md bg-alba-inset text-[11px] font-mono font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
           ${badge}
-          ${isActive ? '<span class="text-[10px] font-bold text-red-600 dark:text-red-400">● EN VIVO</span>' : ''}
+          ${isActive ? `<span class="text-[10px] font-bold text-red-600 dark:text-red-400">${escapeHtml(t('sermon.badgeLive'))}</span>` : ''}
         </div>
         <div class="flex items-center gap-0.5 shrink-0">
-          ${slide.type !== 'pptx' ? `<button type="button" data-edit="1" title="Editar diapositiva" aria-label="Editar diapositiva" class="p-1 rounded hover:bg-alba-hover text-xs">${ICON_EDIT}</button>` : ''}
-          <button type="button" data-mv="-1" title="Subir" aria-label="Subir" class="p-1 rounded hover:bg-alba-hover text-xs">${ICON_ARROW_UP}</button>
-          <button type="button" data-mv="1" title="Bajar" aria-label="Bajar" class="p-1 rounded hover:bg-alba-hover text-xs">${ICON_ARROW_DOWN}</button>
-          <button type="button" data-del="1" title="Eliminar" aria-label="Eliminar" class="p-1 rounded hover:bg-red-200 dark:hover:bg-red-900/50 text-xs">${ICON_CLOSE_SECTION}</button>
+          ${slide.type !== 'pptx' ? `<button type="button" data-edit="1" title="${escapeHtml(t('tooltip.editSlide'))}" aria-label="${escapeHtml(t('tooltip.editSlide'))}" class="p-1 rounded hover:bg-alba-hover text-xs">${ICON_EDIT}</button>` : ''}
+          <button type="button" data-mv="-1" title="${escapeHtml(t('tooltip.moveUp'))}" aria-label="${escapeHtml(t('tooltip.moveUp'))}" class="p-1 rounded hover:bg-alba-hover text-xs">${ICON_ARROW_UP}</button>
+          <button type="button" data-mv="1" title="${escapeHtml(t('tooltip.moveDown'))}" aria-label="${escapeHtml(t('tooltip.moveDown'))}" class="p-1 rounded hover:bg-alba-hover text-xs">${ICON_ARROW_DOWN}</button>
+          <button type="button" data-del="1" title="${escapeHtml(t('tooltip.delete'))}" aria-label="${escapeHtml(t('tooltip.delete'))}" class="p-1 rounded hover:bg-red-200 dark:hover:bg-red-900/50 text-xs">${ICON_CLOSE_SECTION}</button>
         </div>
       </div>
       <p class="text-xs font-bold truncate" data-slide-ref>${escapeHtml(slide.reference || 'Diapositiva')}</p>
