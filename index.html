@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Keryx</title>
+  <link rel="icon" type="image/png" href="/keryx-icon.png" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+</head>
+<body class="bg-alba-canvas text-alba-ink font-sans antialiased min-h-dvh lg:h-dvh lg:overflow-hidden flex flex-col selection:bg-alba-accent-soft">
+
+  <!-- =========================================================
+       BARRA SUPERIOR ÚNICA (48px en escritorio, optimizada <=1080p)
+       ========================================================= -->
+  <header class="sticky top-0 z-30 bg-alba-panel border-b border-alba-border px-2.5 lg:px-3 py-1.5 shrink-0">
+    <div class="max-w-[1920px] mx-auto flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 min-h-[36px]">
+
+      <!-- Izquierda: Marca + Selector rápido de paneles -->
+      <div class="flex items-center gap-2.5 shrink-0 min-w-0">
+        <div class="flex items-center gap-2 shrink-0">
+          <img src="/keryx-icon.png" alt="Keryx" class="w-7 h-7 rounded-lg object-contain shrink-0" />
+          <h1 class="font-bold text-sm tracking-tight text-alba-ink whitespace-nowrap">Keryx</h1>
+        </div>
+
+        <nav id="headerSectionNav" aria-label="Paneles de trabajo" class="hidden md:flex items-center gap-0.5 bg-alba-inset p-0.5 rounded-lg border border-alba-border shrink-0">
+          <button type="button" data-header-section="sermon" data-state="open"
+            class="header-section-chip h-6 px-2 rounded-md border text-[11px] font-semibold whitespace-nowrap">
+            Estudio
+          </button>
+          <button type="button" data-header-section="bible" data-state="focused"
+            class="header-section-chip h-6 px-2 rounded-md border text-[11px] font-semibold whitespace-nowrap">
+            Biblia
+          </button>
+          <button type="button" data-header-section="stage" data-state="open"
+            class="header-section-chip h-6 px-2 rounded-md border text-[11px] font-semibold whitespace-nowrap">
+            Proyección
+          </button>
+          <button type="button" data-header-section="praise" data-state="collapsed"
+            class="header-section-chip h-6 px-2 rounded-md border text-[11px] font-semibold whitespace-nowrap">
+            Alabanzas
+          </button>
+        </nav>
+      </div>
+
+      <!-- Centro: Cronómetro compacto -->
+      <div id="timerControlGroup" class="flex items-center gap-1.5 bg-alba-inset border border-alba-border rounded-xl px-2 py-0.5 order-3 lg:order-2 w-full lg:w-auto justify-center shrink-0">
+        <span id="timerDot" class="w-2 h-2 rounded-full bg-alba-muted shrink-0"></span>
+        <input autocomplete="off" id="timerSectionInput" type="text" value="" placeholder="Sección..." aria-label="Nombre de sección"
+          class="hidden xl:block w-24 min-w-0 bg-alba-elevated border border-alba-border rounded-md px-2 py-0.5 text-[11px] font-medium text-alba-ink placeholder:text-alba-muted focus:border-alba-accent focus:outline-none" />
+        <div class="flex items-center gap-0.5 bg-alba-elevated border border-alba-border rounded-md px-1 py-0.5 shrink-0">
+          <input autocomplete="off" id="timerMinutesInput" type="number" min="0" max="180" value="5" title="Minutos" aria-label="Minutos"
+            class="w-9 px-0.5 font-mono text-[11px] font-semibold text-center bg-transparent text-alba-ink focus:outline-none tabular-nums" />
+          <span class="text-[10px] font-bold text-alba-ink-3">:</span>
+          <input autocomplete="off" id="timerSecondsInput" type="number" min="0" max="59" value="00" title="Segundos" aria-label="Segundos"
+            class="w-8 px-0.5 font-mono text-[11px] font-semibold text-center bg-transparent text-alba-ink focus:outline-none tabular-nums" />
+        </div>
+
+        <span id="timerDisplay" class="font-mono text-sm font-bold text-alba-ink tabular-nums px-1.5 min-w-[54px] text-center whitespace-nowrap">05:00</span>
+
+        <button id="btnTimerToggle" type="button"
+          class="h-6 px-2 rounded-md bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-[11px] font-semibold whitespace-nowrap">
+          Iniciar
+        </button>
+
+        <button id="btnTimerReset" type="button" title="Reiniciar reloj" aria-label="Reiniciar"
+          class="h-6 w-6 rounded-md bg-alba-elevated hover:bg-alba-hover border border-alba-border text-alba-ink-2 inline-flex items-center justify-center shrink-0">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+
+        <button id="btnProjectTimer" type="button" title="Proyectar cronómetro en pantalla (T)"
+          class="h-6 px-2 rounded-md border border-alba-border-strong bg-alba-elevated hover:bg-alba-hover text-alba-ink text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap">
+          <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span id="btnProjectTimerLabel">Proyectar</span>
+        </button>
+      </div>
+
+      <!-- Derecha: Tema | Config | Congelar | Cerrar | Split Presentar -->
+      <div class="flex items-center gap-1.5 order-2 lg:order-3 shrink-0">
+        <button id="btnQuickTheme" type="button" title="Cambiar entre tema claro y oscuro" aria-label="Cambiar tema"
+          class="h-8 w-8 rounded-lg bg-alba-elevated hover:bg-alba-hover border border-alba-border text-alba-ink-2 hover:text-alba-ink inline-flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4 dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+          </svg>
+          <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
+          </svg>
+        </button>
+
+        <button id="btnOpenSettings" type="button" title="Configuración general, pantallas, perfiles y Biblias" aria-label="Configuración"
+          class="h-8 w-8 rounded-lg bg-alba-elevated hover:bg-alba-hover border border-alba-border text-alba-ink-2 hover:text-alba-ink inline-flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+
+        <button id="btnFreezeStage" type="button" title="Congelar / reanudar proyección externa (C)" aria-pressed="false"
+          class="h-8 px-2.5 rounded-lg bg-alba-elevated hover:bg-alba-hover border border-alba-border text-xs font-semibold text-alba-ink inline-flex items-center gap-1.5 shrink-0">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v20M4.93 6.93l14.14 10.14M19.07 6.93L4.93 17.07M9 4l3 3 3-3M9 20l3-3 3 3M4 10l3 2-3 2M20 10l-3 2 3 2"/>
+          </svg>
+          <span id="btnFreezeStageLabel" class="hidden sm:inline">Congelar</span>
+        </button>
+
+        <button id="btnCloseProjectorHeader" type="button" title="Cerrar proyección externa" disabled
+          class="h-8 px-2 rounded-lg bg-alba-elevated hover:bg-alba-danger-soft border border-alba-border text-xs font-semibold text-alba-ink hover:text-alba-danger inline-flex items-center gap-1 shrink-0 opacity-45 cursor-not-allowed">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+          <span class="hidden xl:inline">Cerrar</span>
+        </button>
+
+        <!-- Split Button Presentar -->
+        <div class="relative inline-flex items-stretch h-8 rounded-lg" id="presentSplitWrap">
+          <button id="btnStartPresent" type="button" title="Presentar en pantalla seleccionada o secundaria automática (F)"
+            class="h-full px-2.5 sm:px-3 rounded-l-lg bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink font-semibold text-xs flex items-center gap-1.5 whitespace-nowrap">
+            <span id="presentTargetDot" class="hidden w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>Presentar</span>
+            <span id="presentTargetTag" class="hidden sm:inline px-1.5 py-0.5 rounded bg-black/15 text-[10px] font-medium whitespace-nowrap">Auto</span>
+          </button>
+          <button id="btnPresentDropdown" type="button" aria-label="Elegir pantalla para presentar" aria-expanded="false"
+            class="h-full px-1.5 rounded-r-lg bg-alba-accent hover:bg-alba-accent-hover border-l border-black/20 text-alba-accent-ink text-xs flex items-center">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div id="presentDropdownMenu" class="hidden absolute right-0 top-full mt-1.5 w-72 max-w-[calc(100vw-24px)] max-h-[75dvh] overflow-y-auto rounded-xl border border-alba-border-strong bg-alba-panel shadow-xl p-1.5 z-50 space-y-1"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       ÁREA DE TRABAJO: 4 PANELES COLAPSABLES Y REDIMENSIONABLES
+       ========================================================= -->
+  <main id="workspaceGrid" class="flex-1 min-h-0 max-w-[1920px] w-full mx-auto p-2 lg:p-2.5 flex flex-col lg:flex-row gap-2.5 lg:gap-0 items-stretch overflow-y-auto lg:overflow-hidden">
+
+    <!-- PANEL 1: ESTUDIO -->
+    <section id="section-sermon" data-section="sermon"
+      class="collapsible-panel flex-1 min-w-0 bg-alba-panel border border-alba-border rounded-xl flex flex-col overflow-hidden lg:h-full">
+
+      <div role="button" tabindex="0" data-expand="sermon" title="Clic para abrir • Arrastra para reordenar"
+        class="collapsed-rail hidden w-full h-full grid-rows-[1fr_auto_1fr] items-center justify-items-center py-3 bg-alba-panel hover:bg-alba-hover text-alba-ink-2 cursor-pointer select-none">
+        <span class="self-start p-1 rounded-md border border-alba-border bg-alba-elevated inline-flex items-center justify-center"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></span>
+        <span class="vertical-label text-[11px] font-bold tracking-widest uppercase">Estudio</span>
+        <span class="self-end text-[9px] font-semibold text-alba-ink-3">Abrir</span>
+      </div>
+
+      <div class="panel-body flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div class="border-b border-alba-border bg-alba-panel shrink-0">
+          <div class="px-2.5 py-1.5 flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span data-drag-handle title="Arrastra para reordenar sección" class="drag-grip p-0.5 -ml-0.5 rounded text-alba-ink-3 hover:text-alba-ink shrink-0">
+                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 16 16"><circle cx="5" cy="3.5" r="1.2"/><circle cx="11" cy="3.5" r="1.2"/><circle cx="5" cy="8" r="1.2"/><circle cx="11" cy="8" r="1.2"/><circle cx="5" cy="12.5" r="1.2"/><circle cx="11" cy="12.5" r="1.2"/></svg>
+              </span>
+              <h2 class="text-[11px] font-bold uppercase tracking-wider text-alba-ink-2 whitespace-nowrap truncate">Estudio</h2>
+            </div>
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button type="button" data-hide-section="sermon" title="Ocultar sección" aria-label="Ocultar Estudio"
+                class="p-1 rounded-md hover:bg-alba-danger-soft text-alba-ink-3 hover:text-alba-danger inline-flex items-center justify-center"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
+              <button type="button" data-toggle-collapse="sermon" title="Colapsar / Expandir Estudio"
+                class="collapse-btn p-1 rounded-md hover:bg-alba-hover text-alba-ink-2 shrink-0"></button>
+            </div>
+          </div>
+          <div class="px-2 pb-1.5">
+            <div class="flex bg-alba-inset p-0.5 rounded-lg w-full gap-0.5">
+              <button type="button" data-sermon-tab="slides" class="sermon-tab-btn flex-1 min-w-0 px-1.5 py-1 rounded-md text-[11px] font-semibold text-center whitespace-nowrap truncate">
+                Slides (<span id="slidesCount">0</span>)
+              </button>
+              <button type="button" data-sermon-tab="notes" class="sermon-tab-btn flex-1 min-w-0 px-1.5 py-1 rounded-md text-[11px] font-semibold text-center whitespace-nowrap truncate">
+                Bosquejo
+              </button>
+              <button type="button" data-sermon-tab="history" class="sermon-tab-btn flex-1 min-w-0 px-1.5 py-1 rounded-md text-[11px] font-semibold text-center whitespace-nowrap truncate">
+                Historial (<span id="historyCount">0</span>)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="sermonBodyWrap" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+          <div id="sermonViewSlides" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+            <div class="px-2.5 py-1.5 border-b border-alba-border flex items-center justify-between gap-2 shrink-0">
+              <span id="sermonTitlePreview" class="text-xs font-semibold text-alba-ink-2 truncate">Sin título</span>
+              <button id="btnAddCustomSlide" type="button"
+                class="shrink-0 px-2 py-1 rounded-md bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-[11px] font-semibold">
+                + Slide
+              </button>
+            </div>
+            <div id="playlistContainer" class="alba-scroll flex-1 p-2 space-y-1.5 min-h-[160px] lg:min-h-0"></div>
+          </div>
+
+          <div id="sermonViewNotes" class="hidden alba-scroll flex-1 flex flex-col min-h-0 p-2.5 space-y-2">
+            <div>
+              <label for="sermonTitleInput" class="block text-[10px] uppercase tracking-wider text-alba-ink-3 font-semibold mb-1">Título del Sermón</label>
+              <input autocomplete="off" id="sermonTitleInput" type="text" value="" placeholder="Título del estudio o sermón..."
+                class="w-full bg-alba-inset border border-alba-border rounded-lg px-2.5 py-1.5 text-xs font-medium text-alba-ink placeholder:text-alba-muted focus:border-alba-accent focus:outline-none" />
+            </div>
+
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-[10px] uppercase tracking-wider text-alba-ink-3 font-semibold">Notas del Predicador</span>
+              <button id="btnInsertLiveToNotes" type="button" class="text-[11px] font-semibold text-alba-accent hover:underline">
+                + Insertar cita en vivo
+              </button>
+            </div>
+
+            <textarea autocomplete="off" id="sermonNotesTextarea"
+              class="flex-1 min-h-[140px] lg:min-h-0 w-full bg-alba-inset border border-alba-border rounded-lg p-2.5 text-xs text-alba-ink leading-relaxed resize-none focus:border-alba-accent focus:outline-none"
+              placeholder="Escribe los puntos de tu predicación..."></textarea>
+
+            <div class="flex items-center justify-between gap-2 flex-wrap text-[11px] text-alba-ink-3 shrink-0">
+              <span id="notesSavedLabel">Guardado automático</span>
+              <div class="flex items-center gap-2.5">
+                <label class="cursor-pointer font-semibold text-alba-accent hover:underline">
+                  Importar
+                  <input autocomplete="off" id="importSermonInput" type="file" accept=".json,application/json" class="hidden" />
+                </label>
+                <button id="btnExportSermon" type="button" class="font-semibold text-alba-accent hover:underline">
+                  Exportar (.json)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="sermonViewHistory" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+            <div class="px-2.5 py-1.5 border-b border-alba-border flex items-center justify-between gap-2 shrink-0">
+              <span class="text-[11px] font-semibold text-alba-ink-2">Versículos proyectados</span>
+              <button id="btnClearHistory" type="button" class="text-[11px] font-semibold text-alba-accent hover:underline">Limpiar</button>
+            </div>
+            <div id="historyContainer" class="alba-scroll flex-1 p-2 space-y-1.5 min-h-[160px] lg:min-h-0"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 2: BIBLIA (FOCO PRINCIPAL) -->
+    <section id="section-bible" data-section="bible"
+      class="collapsible-panel flex-1 min-w-0 bg-alba-panel border border-alba-border rounded-xl flex flex-col overflow-hidden lg:h-full">
+
+      <div role="button" tabindex="0" data-expand="bible" title="Clic para abrir • Arrastra para reordenar"
+        class="collapsed-rail hidden w-full h-full grid-rows-[1fr_auto_1fr] items-center justify-items-center py-3 bg-alba-panel hover:bg-alba-hover text-alba-ink-2 cursor-pointer select-none">
+        <span class="self-start p-1 rounded-md border border-alba-border bg-alba-elevated inline-flex items-center justify-center"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></span>
+        <span class="vertical-label text-[11px] font-bold tracking-widest uppercase">Biblia</span>
+        <span class="self-end text-[9px] font-semibold text-alba-ink-3">Abrir</span>
+      </div>
+
+      <div class="panel-body flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div class="border-b border-alba-border bg-alba-panel shrink-0">
+          <div class="px-2.5 py-1.5 flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span data-drag-handle title="Arrastra para reordenar sección" class="drag-grip p-0.5 -ml-0.5 rounded text-alba-ink-3 hover:text-alba-ink shrink-0">
+                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 16 16"><circle cx="5" cy="3.5" r="1.2"/><circle cx="11" cy="3.5" r="1.2"/><circle cx="5" cy="8" r="1.2"/><circle cx="11" cy="8" r="1.2"/><circle cx="5" cy="12.5" r="1.2"/><circle cx="11" cy="12.5" r="1.2"/></svg>
+              </span>
+              <h2 class="text-[11px] font-bold uppercase tracking-wider text-alba-ink-2 whitespace-nowrap truncate">Biblia</h2>
+            </div>
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button type="button" data-hide-section="bible" title="Ocultar sección" aria-label="Ocultar Biblia"
+                class="p-1 rounded-md hover:bg-alba-danger-soft text-alba-ink-3 hover:text-alba-danger inline-flex items-center justify-center"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
+              <button type="button" data-toggle-collapse="bible" title="Colapsar / Expandir Biblia"
+                class="collapse-btn p-1 rounded-md hover:bg-alba-hover text-alba-ink-2 shrink-0"></button>
+            </div>
+          </div>
+          <div class="px-2 pb-1.5">
+            <div class="flex bg-alba-inset p-0.5 rounded-lg w-full gap-0.5">
+              <button type="button" data-bible-tab="read" class="bible-tab-btn flex-1 min-w-0 px-1.5 py-1 rounded-md text-[11px] font-semibold text-center whitespace-nowrap truncate">Leer</button>
+              <button type="button" data-bible-tab="search" class="bible-tab-btn flex-1 min-w-0 px-1.5 py-1 rounded-md text-[11px] font-semibold text-center whitespace-nowrap truncate">Buscar</button>
+              <button type="button" data-bible-tab="saved" class="bible-tab-btn flex-1 min-w-0 px-1.5 py-1 rounded-md text-[11px] font-semibold text-center whitespace-nowrap truncate">
+                Guardados (<span id="savedCount">0</span>)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="bibleBodyWrap" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+          <!-- Barra de comparación de versiones (visible automáticamente con 2+ Biblias) -->
+          <div id="versionSelectorBar" class="hidden px-2.5 py-1 border-b border-alba-border bg-alba-panel items-center gap-1.5 shrink-0 min-w-0">
+            <span class="panel-compact-hide text-[10px] font-semibold uppercase tracking-wider text-alba-ink-3 shrink-0" title="Comparar hasta 3 versiones">Ver:</span>
+            <button id="btnVerCarouselPrev" type="button" aria-label="Versiones anteriores" class="hidden w-5 h-5 rounded bg-alba-inset hover:bg-alba-hover text-xs shrink-0 items-center justify-center">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <div id="versionPillsContainer" class="flex-1 min-w-0 flex flex-nowrap items-center gap-1 overflow-x-auto no-scrollbar py-0.5"></div>
+            <button id="btnVerCarouselNext" type="button" aria-label="Versiones siguientes" class="hidden w-5 h-5 rounded bg-alba-inset hover:bg-alba-hover text-xs shrink-0 items-center justify-center">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+
+          <!-- Vista Leer -->
+          <div id="bibleViewRead" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+            <!-- Barra unificada de ubicación + historial + selección múltiple -->
+            <div class="p-2 border-b border-alba-border space-y-1.5 shrink-0 bg-alba-panel">
+              <div class="flex items-stretch gap-1">
+                <button id="btnPickerBook" type="button"
+                  class="flex-[1.5] min-w-0 flex items-center px-2.5 py-1 rounded-lg border border-alba-border bg-alba-elevated hover:border-alba-border-strong text-left">
+                  <div class="min-w-0">
+                    <span class="block text-[9px] uppercase tracking-wider text-alba-ink-3 font-semibold leading-none">Libro</span>
+                    <span id="labelSelectedBook" class="block text-xs font-bold text-alba-ink truncate mt-0.5">—</span>
+                  </div>
+                </button>
+
+                <button id="btnPickerChapter" type="button"
+                  class="flex-[0.8] min-w-[48px] flex items-center px-2.5 py-1 rounded-lg border border-alba-border bg-alba-elevated hover:border-alba-border-strong text-left">
+                  <div class="min-w-0">
+                    <span class="block text-[9px] uppercase tracking-wider text-alba-ink-3 font-semibold leading-none">Cap.</span>
+                    <span id="labelSelectedChapter" class="block text-xs font-bold text-alba-ink truncate tabular-nums mt-0.5">—</span>
+                  </div>
+                </button>
+
+                <button id="btnPickerVerse" type="button"
+                  class="flex-[0.9] min-w-[54px] flex items-center px-2.5 py-1 rounded-lg border border-alba-border bg-alba-elevated hover:border-alba-border-strong text-left">
+                  <div class="min-w-0">
+                    <span class="block text-[9px] uppercase tracking-wider text-alba-ink-3 font-semibold leading-none">Vers.</span>
+                    <span id="labelSelectedVerse" class="block text-xs font-bold text-alba-ink truncate tabular-nums mt-0.5">Todos</span>
+                  </div>
+                </button>
+
+                <div class="flex items-center gap-0.5 shrink-0">
+                  <button id="btnBibleHistPrev" type="button" title="Cita proyectada anterior" aria-label="Cita anterior"
+                    class="h-full px-1.5 rounded-lg border border-alba-border bg-alba-elevated hover:bg-alba-hover text-alba-ink-2 inline-flex items-center justify-center">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                  </button>
+                  <button id="btnBibleHistNext" type="button" title="Cita proyectada siguiente" aria-label="Cita siguiente"
+                    class="h-full px-1.5 rounded-lg border border-alba-border bg-alba-elevated hover:bg-alba-hover text-alba-ink-2 inline-flex items-center justify-center">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                  </button>
+                </div>
+
+                <button id="btnToggleMultiVerse" type="button" title="Activar/desactivar selección de varios versículos"
+                  class="px-2 rounded-lg border border-alba-border bg-alba-elevated hover:bg-alba-hover text-[10px] font-semibold text-alba-ink shrink-0 inline-flex items-center gap-1">
+                  <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path stroke-linecap="round" stroke-linejoin="round" d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
+                  <span class="panel-ultra-hide">Varios</span>
+                </button>
+              </div>
+
+              <!-- Selectores desplegables inline -->
+              <div id="pickerPanelBook" class="hidden bg-alba-elevated border border-alba-border-strong rounded-xl p-2 space-y-1.5 shadow-sm">
+                <div class="flex items-center gap-1.5">
+                  <input autocomplete="off" id="bookFilterInput" type="text" placeholder="Buscar libro (ej. Salmos, Juan)..."
+                    class="flex-1 min-w-0 bg-alba-inset border border-alba-border rounded-lg px-2.5 py-1 text-xs text-alba-ink placeholder:text-alba-muted focus:border-alba-accent focus:outline-none" />
+                  <button type="button" data-close-pickers aria-label="Cerrar selector" class="p-1 rounded text-alba-ink-3 hover:text-alba-ink shrink-0 inline-flex items-center justify-center"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
+                </div>
+                <div id="bookListContainer" class="alba-scroll max-h-48 grid grid-cols-2 sm:grid-cols-3 gap-1 pr-1"></div>
+              </div>
+
+              <div id="pickerPanelChapter" class="hidden bg-alba-elevated border border-alba-border-strong rounded-xl p-2 space-y-1.5 shadow-sm">
+                <div class="flex items-center gap-1.5">
+                  <input autocomplete="off" id="chapterNumberInput" type="number" min="1" placeholder="# de capítulo..."
+                    class="flex-1 min-w-0 bg-alba-inset border border-alba-border rounded-lg px-2.5 py-1 text-xs text-alba-ink placeholder:text-alba-muted focus:border-alba-accent focus:outline-none" />
+                  <button id="btnGoChapterNumber" type="button" class="px-2.5 py-1 rounded-lg bg-alba-accent text-alba-accent-ink text-xs font-semibold shrink-0">Ir</button>
+                  <button type="button" data-close-pickers aria-label="Cerrar selector" class="p-1 rounded text-alba-ink-3 hover:text-alba-ink shrink-0 inline-flex items-center justify-center"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
+                </div>
+                <div id="chapterGridContainer" class="alba-scroll max-h-44 grid grid-cols-6 sm:grid-cols-8 gap-1 pr-1"></div>
+              </div>
+
+              <div id="pickerPanelVerse" class="hidden bg-alba-elevated border border-alba-border-strong rounded-xl p-2 space-y-1.5 shadow-sm">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <input autocomplete="off" id="verseNumberInput" type="number" min="1" placeholder="# versículo..."
+                    class="flex-1 min-w-[70px] bg-alba-inset border border-alba-border rounded-lg px-2.5 py-1 text-xs text-alba-ink placeholder:text-alba-muted focus:border-alba-accent focus:outline-none" />
+                  <button id="btnGoVerseNumber" type="button" class="px-2.5 py-1 rounded-lg bg-alba-accent text-alba-accent-ink text-xs font-semibold shrink-0">Ir</button>
+                  <button id="btnResetVerseFilter" type="button" class="px-2 py-1 rounded-lg bg-alba-inset border border-alba-border text-alba-ink text-xs font-medium shrink-0">Todos</button>
+                  <button type="button" data-close-pickers aria-label="Cerrar selector" class="p-1 rounded text-alba-ink-3 hover:text-alba-ink shrink-0 inline-flex items-center justify-center"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
+                </div>
+                <div id="verseGridContainer" class="alba-scroll max-h-44 grid grid-cols-6 sm:grid-cols-8 gap-1 pr-1"></div>
+              </div>
+            </div>
+
+            <div id="multiVerseActionBar" class="hidden mx-2 mt-1.5 px-2.5 py-1.5 rounded-lg bg-alba-accent-soft border border-alba-accent/40 flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <span id="multiVerseSummary" class="text-[11px] font-bold text-alba-ink truncate">Selecciona versículos...</span>
+              <div class="flex items-center gap-1 shrink-0">
+                <button id="btnProjectMultiVerses" type="button" class="px-2.5 py-1 rounded-md bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-[11px] font-semibold disabled:opacity-40">Proyectar</button>
+                <button id="btnAddMultiVersesToSermon" type="button" class="px-2 py-1 rounded-md bg-alba-elevated border border-alba-border hover:bg-alba-hover text-[11px] font-semibold disabled:opacity-40">+ Estudio</button>
+                <button id="btnClearMultiVerses" type="button" class="px-1.5 py-1 rounded-md text-[11px] font-semibold text-alba-ink-2 hover:bg-alba-hover">Limpiar</button>
+              </div>
+            </div>
+
+            <div id="versesListContainer" class="alba-scroll flex-1 p-2 space-y-1.5 min-h-[180px] lg:min-h-0"></div>
+          </div>
+
+          <!-- Vista Buscar -->
+          <div id="bibleViewSearch" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+            <div class="p-2 border-b border-alba-border space-y-1.5 shrink-0 bg-alba-panel">
+              <div class="flex gap-1.5">
+                <input autocomplete="off" id="smartSearchInput" type="text" placeholder="Cita (ej. Juan 3:16, Salmos 23:1-4) o palabra (paz)..."
+                  class="flex-1 min-w-0 bg-alba-inset border border-alba-border rounded-lg px-2.5 py-1.5 text-xs text-alba-ink placeholder:text-alba-muted focus:border-alba-accent focus:outline-none" />
+                <button id="btnClearSmartSearch" type="button" aria-label="Limpiar búsqueda" class="hidden px-2 rounded-lg bg-alba-inset border border-alba-border text-alba-ink-2 hover:text-alba-ink shrink-0 inline-flex items-center justify-center"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
+              </div>
+              <div id="searchQuickCitesRow" class="hidden flex flex-wrap items-center gap-1 text-[10px]">
+                <span class="text-alba-ink-3">Probar:</span>
+                <button type="button" data-quick-cite="Juan 3:16" class="px-2 py-0.5 rounded-full bg-alba-inset hover:bg-alba-hover text-alba-ink-2 font-medium">Juan 3:16</button>
+                <button type="button" data-quick-cite="Salmos 23:1-4" class="px-2 py-0.5 rounded-full bg-alba-inset hover:bg-alba-hover text-alba-ink-2 font-medium">Salmos 23:1-4</button>
+                <button type="button" data-quick-cite="Fil 4:6-7" class="px-2 py-0.5 rounded-full bg-alba-inset hover:bg-alba-hover text-alba-ink-2 font-medium">Fil 4:6-7</button>
+                <button type="button" data-quick-cite="Rom 8:28" class="px-2 py-0.5 rounded-full bg-alba-inset hover:bg-alba-hover text-alba-ink-2 font-medium">Rom 8:28</button>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <p id="searchFeedback" class="text-[11px] text-alba-ink-3 truncate">Escribe una cita bíblica o palabra clave.</p>
+                <div id="searchBookFilterWrap" class="hidden shrink-0">
+                  <select id="searchBookFilter" aria-label="Filtrar resultados por libro"
+                    class="max-w-[150px] bg-alba-elevated border border-alba-border rounded-lg px-2 py-0.5 text-[11px] font-medium text-alba-ink focus:outline-none">
+                    <option value="">Todos los libros</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div id="searchResultsContainer" class="alba-scroll flex-1 p-2 space-y-1.5 min-h-[180px] lg:min-h-0"></div>
+          </div>
+
+          <!-- Vista Guardados -->
+          <div id="bibleViewSaved" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+            <div class="px-2.5 py-1.5 border-b border-alba-border flex items-center justify-between shrink-0">
+              <span class="text-[11px] font-semibold text-alba-ink-2">Versículos guardados</span>
+              <button id="btnSendAllSavedToSermon" type="button" class="text-[11px] font-semibold text-alba-accent hover:underline">
+                + Enviar todos
+              </button>
+            </div>
+            <div id="savedListContainer" class="alba-scroll flex-1 p-2 space-y-1.5 min-h-[180px] lg:min-h-0"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 3: PROYECCIÓN (MONITOR FIJO + INSPECTOR POR PESTAÑAS) -->
+    <section id="section-stage" data-section="stage"
+      class="collapsible-panel flex-1 min-w-0 bg-alba-panel border border-alba-border rounded-xl flex flex-col overflow-hidden lg:h-full">
+
+      <div role="button" tabindex="0" data-expand="stage" title="Clic para abrir • Arrastra para reordenar"
+        class="collapsed-rail hidden w-full h-full grid-rows-[1fr_auto_1fr] items-center justify-items-center py-3 bg-alba-panel hover:bg-alba-hover text-alba-ink-2 cursor-pointer select-none">
+        <span class="self-start p-1 rounded-md border border-alba-border bg-alba-elevated inline-flex items-center justify-center"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></span>
+        <span class="vertical-label text-[11px] font-bold tracking-widest uppercase">Proyección</span>
+        <span class="self-end text-[9px] font-semibold text-alba-ink-3">Abrir</span>
+      </div>
+
+      <div class="panel-body flex-1 flex flex-col min-h-0 overflow-hidden">
+        <!-- Cabecera compacta -->
+        <div class="px-2.5 py-1.5 border-b border-alba-border bg-alba-panel flex items-center justify-between gap-1.5 shrink-0">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span data-drag-handle title="Arrastra para reordenar sección" class="drag-grip p-0.5 -ml-0.5 rounded text-alba-ink-3 hover:text-alba-ink shrink-0">
+              <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 16 16"><circle cx="5" cy="3.5" r="1.2"/><circle cx="11" cy="3.5" r="1.2"/><circle cx="5" cy="8" r="1.2"/><circle cx="11" cy="8" r="1.2"/><circle cx="5" cy="12.5" r="1.2"/><circle cx="11" cy="12.5" r="1.2"/></svg>
+            </span>
+            <span id="liveDot" class="w-2 h-2 rounded-full bg-alba-live shrink-0"></span>
+            <h2 class="text-[11px] font-bold uppercase tracking-wider text-alba-ink-2 whitespace-nowrap truncate">Proyección</h2>
+            <span id="aspectBadge" class="panel-compact-hide px-1.5 py-0.5 rounded bg-alba-inset text-[9px] font-mono font-semibold text-alba-ink-2 shrink-0">Auto</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <span id="frozenModeBadge" class="hidden px-1.5 py-0.5 rounded text-[9px] font-bold bg-alba-freeze text-white">CONGELADO</span>
+            <span id="liveModeBadge" class="panel-ultra-hide px-1.5 py-0.5 rounded text-[9px] font-bold bg-alba-accent text-alba-accent-ink">EN VIVO</span>
+            <button id="btnStageSettings" type="button" title="Configurar Proyección y Perfiles" aria-label="Configurar Proyección"
+              class="p-1 rounded-md text-alba-ink-3 hover:text-alba-ink hover:bg-alba-hover inline-flex items-center justify-center">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </button>
+            <button type="button" data-hide-section="stage" title="Ocultar sección" aria-label="Ocultar Proyección"
+              class="p-1 rounded-md hover:bg-alba-danger-soft text-alba-ink-3 hover:text-alba-danger inline-flex items-center justify-center">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+            <button type="button" data-toggle-collapse="stage" title="Colapsar / Expandir Proyección"
+              class="collapse-btn p-1 rounded-md hover:bg-alba-hover text-alba-ink-2 shrink-0"></button>
+          </div>
+        </div>
+
+        <div id="stageBodyWrap" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+          <!-- ZONA FIJA: Monitor de salida + Deck de transporte -->
+          <div class="p-2 space-y-2 border-b border-alba-border shrink-0 bg-alba-panel">
+            <div id="previewFrameBox" class="w-full bg-neutral-950 rounded-xl p-1.5 border border-alba-border flex items-center justify-center overflow-hidden">
+              <div id="previewAspectFrame" class="mx-auto relative overflow-hidden rounded-lg bg-black" style="aspect-ratio: 16 / 9;">
+                <div id="previewStage" class="stage-canvas">
+                  <div id="previewBgImage" class="hidden stage-bg-layer"></div>
+                  <div id="previewBgOverlay" class="hidden stage-bg-overlay"></div>
+                  <img id="previewPptxImage" class="hidden stage-pptx-full-img" alt="" />
+                  <div id="previewPptxLayer" class="hidden stage-pptx-layer"></div>
+
+                  <div id="previewTopBar" class="hidden stage-top-bar">
+                    <div id="previewSlotTopLeft" class="stage-corner-slot stage-corner-left">
+                      <div id="previewHeader" class="stage-header-text hidden"></div>
+                    </div>
+                    <div id="previewSlotTopRight" class="stage-corner-slot stage-corner-right"></div>
+                  </div>
+
+                  <div id="previewCenterZone" class="stage-center-zone">
+                    <div id="previewSlideContent" class="slide-fade stage-slide-content">
+                      <p id="previewRefTop" class="hidden stage-ref-top"></p>
+                      <div id="previewTextContainer" class="stage-text-body leading-snug"></div>
+                      <p id="previewRefBottom" class="hidden stage-ref-bottom"></p>
+                    </div>
+
+                    <div id="previewTimerContent" class="hidden slide-fade stage-timer-wrap">
+                      <p id="previewTimerLabel" class="stage-timer-label">TIEMPO</p>
+                      <p id="previewTimerClock" class="stage-timer-clock">05:00</p>
+                      <div class="stage-timer-track">
+                        <div id="previewTimerBar" class="stage-timer-bar" style="width: 100%"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="previewBottomBar" class="hidden stage-bottom-bar">
+                    <div id="previewSlotBottomLeft" class="stage-corner-slot stage-corner-left"></div>
+                    <div id="previewSlotBottomRight" class="stage-corner-slot stage-corner-right">
+                      <div id="previewFooter" class="stage-footer-text hidden"></div>
+                    </div>
+                  </div>
+
+                  <div id="previewMiniTimer" class="hidden stage-mini-timer"></div>
+                  <div id="previewVersionCorner" class="hidden stage-version-corner"></div>
+
+                  <div id="previewBlackout" class="hidden stage-blackout">
+                    <span class="text-[24px] uppercase tracking-widest text-neutral-400 border border-neutral-700 px-6 py-2 rounded-full">Pantalla Negra</span>
+                  </div>
+                  <div id="previewLaserDot" class="hidden stage-laser-dot"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Deck de transporte limpio (sin botones superpuestos) -->
+            <div class="space-y-1.5" role="toolbar" aria-label="Controles de salida en vivo">
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="btnPrevSlide" type="button"
+                  class="stage-transport-btn h-8 px-2.5 rounded-lg bg-alba-elevated hover:bg-alba-hover border border-alba-border text-xs font-semibold text-alba-ink inline-flex items-center justify-center gap-1 min-w-0">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                  <span class="truncate">Anterior</span>
+                </button>
+                <button id="btnNextSlide" type="button"
+                  class="stage-transport-btn h-8 px-2.5 rounded-lg bg-alba-elevated hover:bg-alba-hover border border-alba-border text-xs font-semibold text-alba-ink inline-flex items-center justify-center gap-1 min-w-0">
+                  <span class="truncate">Siguiente</span>
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                </button>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button id="btnToggleBlackout" type="button" data-variant="black" aria-pressed="false"
+                  class="stage-transport-btn h-8 px-2 rounded-lg bg-alba-elevated hover:bg-alba-hover border border-alba-border text-[11px] font-semibold text-alba-ink-2 truncate">
+                  Negro
+                </button>
+                <button id="btnToggleClear" type="button" aria-pressed="false"
+                  class="stage-transport-btn h-8 px-2 rounded-lg bg-alba-elevated hover:bg-alba-hover border border-alba-border text-[11px] font-semibold text-alba-ink-2 truncate">
+                  Solo Fondo
+                </button>
+                <button id="btnToggleLaser" type="button" data-variant="laser" aria-pressed="false" title="Activar / desactivar apuntador láser"
+                  class="stage-transport-btn h-8 px-2 rounded-lg bg-alba-elevated hover:bg-alba-hover border border-alba-border text-[11px] font-semibold text-alba-ink-2 inline-flex items-center justify-center gap-1 truncate">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="2.6" fill="currentColor"/>
+                    <path stroke-linecap="round" d="M12 3v3M12 18v3M3 12h3M18 12h3"/>
+                  </svg>
+                  <span>Láser</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- INSPECTOR POR PESTAÑAS (Monitor siempre visible arriba) -->
+          <div class="px-2 pt-2 pb-1 shrink-0 bg-alba-panel border-b border-alba-border">
+            <div class="flex bg-alba-inset p-0.5 rounded-lg gap-0.5">
+              <button type="button" data-stage-tab="typo" class="stage-tab-btn flex-1 min-w-0 px-1.5 py-1 rounded-md text-[11px] font-semibold text-center whitespace-nowrap truncate">Tipografía</button>
+              <button type="button" data-stage-tab="bg" class="stage-tab-btn flex-1 min-w-0 px-1.5 py-1 rounded-md text-[11px] font-semibold text-center whitespace-nowrap truncate">Fondo</button>
+              <button type="button" data-stage-tab="ss" class="stage-tab-btn flex-1 min-w-0 px-1.5 py-1 rounded-md text-[11px] font-semibold text-center whitespace-nowrap truncate">Salvapantallas</button>
+            </div>
+          </div>
+
+          <div class="alba-scroll flex-1 min-h-0 p-2.5 space-y-2.5">
+            <!-- TAB: TIPOGRAFÍA -->
+            <div id="stagePane-typo" class="stage-pane space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <label for="stageFontFamily" class="text-[11px] font-semibold text-alba-ink-2 shrink-0">Fuente</label>
+                <select id="stageFontFamily" class="flex-1 min-w-0 max-w-[220px] bg-alba-elevated border border-alba-border rounded-lg px-2 py-1 text-[11px] font-medium text-alba-ink focus:outline-none">
+                  <option value="serif">Merriweather</option>
+                  <option value="sans">Inter</option>
+                  <option value="display">Playfair Display</option>
+                  <option value="lora">Lora</option>
+                  <option value="libre-baskerville">Libre Baskerville</option>
+                  <option value="crimson-pro">Crimson Pro</option>
+                  <option value="eb-garamond">EB Garamond</option>
+                  <option value="cinzel">Cinzel</option>
+                  <option value="roboto">Roboto</option>
+                  <option value="open-sans">Open Sans</option>
+                  <option value="montserrat">Montserrat</option>
+                  <option value="lato">Lato</option>
+                  <option value="poppins">Poppins</option>
+                  <option value="oswald">Oswald</option>
+                  <option value="georgia">Georgia</option>
+                  <option value="cambria">Cambria</option>
+                  <option value="calibri">Calibri</option>
+                  <option value="candara">Candara</option>
+                  <option value="constantia">Constantia</option>
+                  <option value="garamond">Garamond</option>
+                  <option value="segoe-ui">Segoe UI</option>
+                  <option value="arial">Arial</option>
+                  <option value="verdana">Verdana</option>
+                  <option value="trebuchet">Trebuchet MS</option>
+                </select>
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-[11px] text-alba-ink-2">
+                  <span>Tamaño <span id="fontLimitLabel" class="text-[10px] text-alba-ink-3"></span></span>
+                  <div class="flex items-center gap-1">
+                    <button id="btnFontDec" type="button" class="w-6 h-6 rounded-md bg-alba-inset hover:bg-alba-hover font-bold text-xs">−</button>
+                    <input autocomplete="off" id="fontSizeNumber" type="number" min="22" max="180" value="48"
+                      class="w-11 text-center bg-alba-inset border border-alba-border rounded-md py-0.5 text-[11px] font-mono font-bold tabular-nums" />
+                    <span class="text-[10px] text-alba-ink-3">px</span>
+                    <button id="btnFontInc" type="button" class="w-6 h-6 rounded-md bg-alba-inset hover:bg-alba-hover font-bold text-xs">+</button>
+                  </div>
+                </div>
+                <input autocomplete="off" id="fontSizeSlider" type="range" min="22" max="180" step="1" value="48" class="w-full alba-range" />
+                <label class="flex items-center gap-1.5 text-[11px] text-alba-ink-2 cursor-pointer pt-0.5">
+                  <input autocomplete="off" id="forceMaxFontToggle" type="checkbox" class="rounded" />
+                  <span>Forzar tamaño máximo en cada versículo</span>
+                </label>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <div class="flex justify-between text-[10px] text-alba-ink-3 mb-0.5">
+                    <span>Interlineado</span>
+                    <span id="lineHeightLabel" class="font-mono font-bold tabular-nums">1.45</span>
+                  </div>
+                  <input autocomplete="off" id="lineHeightSlider" type="range" min="1.1" max="2.0" step="0.05" value="1.45" class="w-full alba-range" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[10px] text-alba-ink-3 mb-0.5">
+                    <span>Interletrado</span>
+                    <span id="letterSpacingLabel" class="font-mono font-bold tabular-nums">0.00em</span>
+                  </div>
+                  <input autocomplete="off" id="letterSpacingSlider" type="range" min="-0.05" max="0.25" step="0.01" value="0" class="w-full alba-range" />
+                </div>
+              </div>
+
+              <!-- Estilo del texto principal -->
+              <div class="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
+                <div class="flex bg-alba-inset p-0.5 rounded-lg" title="Alineación del texto">
+                  <button type="button" data-align="left" aria-label="Alinear a la izquierda" class="align-btn px-2 py-1 text-[11px] rounded-md inline-flex items-center justify-center">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M3 6h18M3 10h12M3 14h18M3 18h12"/></svg>
+                  </button>
+                  <button type="button" data-align="center" aria-label="Centrar texto" class="align-btn px-2 py-1 text-[11px] rounded-md inline-flex items-center justify-center">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M3 6h18M6 10h12M3 14h18M6 18h12"/></svg>
+                  </button>
+                  <button type="button" data-align="right" aria-label="Alinear a la derecha" class="align-btn px-2 py-1 text-[11px] rounded-md inline-flex items-center justify-center">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M3 6h18M9 10h12M3 14h18M9 18h12"/></svg>
+                  </button>
+                  <button type="button" data-align="justify" aria-label="Justificar texto" class="align-btn px-2 py-1 text-[11px] rounded-md inline-flex items-center justify-center">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M3 6h18M3 10h18M3 14h18M3 18h18"/></svg>
+                  </button>
+                </div>
+                <div class="flex bg-alba-inset p-0.5 rounded-lg gap-0.5">
+                  <button id="btnBold" type="button" title="Negrita" aria-label="Negrita" class="px-2 py-1 text-[11px] rounded-md"><b>N</b></button>
+                  <button id="btnItalic" type="button" title="Cursiva" aria-label="Cursiva" class="px-2 py-1 text-[11px] rounded-md"><i>K</i></button>
+                </div>
+                <label class="flex items-center gap-1 text-[11px] text-alba-ink-2 cursor-pointer">
+                  <input autocomplete="off" id="textShadowToggle" type="checkbox" checked class="rounded" />
+                  <span>Sombra</span>
+                </label>
+                <button id="btnMoreStageSettings" type="button" title="Más ajustes de proyección y perfiles" aria-label="Más ajustes"
+                  class="p-1.5 rounded-lg bg-alba-inset hover:bg-alba-hover text-alba-ink-2 inline-flex items-center justify-center">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M1 14h6m2-6h6m2 8h6" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Cita bíblica -->
+              <div class="p-2 rounded-lg bg-alba-inset/60 border border-alba-border space-y-1.5">
+                <div class="flex justify-between text-[10px] text-alba-ink-2">
+                  <span class="font-semibold">Cita bíblica</span>
+                  <span id="refSizeLabel" class="font-mono font-bold tabular-nums">22px</span>
+                </div>
+                <input autocomplete="off" id="refSizeSlider" type="range" min="12" max="52" step="2" value="22" class="w-full alba-range" />
+                <div class="flex items-center justify-between gap-1.5">
+                  <select id="refAlignSelect" aria-label="Alineación de cita"
+                    class="flex-1 bg-alba-elevated border border-alba-border rounded-md px-1.5 py-1 text-[10px] font-semibold">
+                    <option value="inherit">Seguir texto</option>
+                    <option value="left">Izquierda</option>
+                    <option value="center">Centro</option>
+                    <option value="right">Derecha</option>
+                  </select>
+                  <div class="flex bg-alba-elevated border border-alba-border p-0.5 rounded-md gap-0.5">
+                    <button id="btnRefBold" type="button" title="Cita en negrita" class="px-2 py-0.5 text-[11px] rounded"><b>N</b></button>
+                    <button id="btnRefItalic" type="button" title="Cita en cursiva" class="px-2 py-0.5 text-[11px] rounded"><i>K</i></button>
+                    <button id="btnRefUpper" type="button" title="Cita en mayúsculas" class="px-2 py-0.5 text-[10px] font-bold rounded">AA</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB: FONDO -->
+            <div id="stagePane-bg" class="stage-pane hidden space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold text-alba-ink-2">Tipo</span>
+                <div class="flex bg-alba-inset p-0.5 rounded-lg">
+                  <button type="button" data-bg-mode="solid" class="bg-mode-btn px-2 py-0.5 text-[10px] font-semibold rounded-md">Sólido</button>
+                  <button type="button" data-bg-mode="gradient" class="bg-mode-btn px-2 py-0.5 text-[10px] font-semibold rounded-md">Degradado</button>
+                  <button type="button" data-bg-mode="image" class="bg-mode-btn px-2 py-0.5 text-[10px] font-semibold rounded-md">Imagen</button>
+                </div>
+              </div>
+
+              <div id="bgPresetsContainer" class="flex flex-wrap items-center gap-1.5"></div>
+
+              <div id="bgControlSolid" class="hidden flex items-center justify-between gap-2 bg-alba-inset/60 p-2 rounded-lg border border-alba-border">
+                <label for="bgSolidColor" class="text-[11px] text-alba-ink-2">Color de fondo</label>
+                <input autocomplete="off" id="bgSolidColor" type="color" value="#24170F" class="w-8 h-6 rounded cursor-pointer border-0 bg-transparent" />
+              </div>
+
+              <div id="bgControlGradient" class="bg-alba-inset/60 p-2 rounded-lg border border-alba-border">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <label class="flex items-center gap-1 text-[10px] text-alba-ink-2">
+                    <span>Color 1</span>
+                    <input autocomplete="off" id="bgGradColor1" type="color" value="#4A3222" class="w-6 h-6 rounded cursor-pointer bg-transparent" />
+                  </label>
+                  <label class="flex items-center gap-1 text-[10px] text-alba-ink-2">
+                    <span>Color 2</span>
+                    <input autocomplete="off" id="bgGradColor2" type="color" value="#160E09" class="w-6 h-6 rounded cursor-pointer bg-transparent" />
+                  </label>
+                  <label class="flex items-center gap-1 text-[10px] text-alba-ink-2">
+                    <span>Ángulo</span>
+                    <input autocomplete="off" id="bgGradAngle" type="number" min="0" max="360" step="15" value="135"
+                      class="w-11 bg-alba-elevated border border-alba-border rounded px-1 py-0.5 text-[11px] text-center font-mono tabular-nums" />
+                    <span>°</span>
+                  </label>
+                </div>
+              </div>
+
+              <div id="bgControlImage" class="hidden space-y-2 bg-alba-inset/60 p-2 rounded-lg border border-alba-border">
+                <div class="flex items-center gap-1.5">
+                  <label class="flex-1 cursor-pointer px-2 py-1.5 rounded-lg bg-alba-elevated hover:bg-alba-hover border border-alba-border text-center text-[11px] font-semibold text-alba-ink">
+                    Subir imagen local (JPG/PNG)
+                    <input autocomplete="off" id="bgImageInput" type="file" accept="image/*" class="hidden" />
+                  </label>
+                  <button id="btnClearBgImage" type="button" class="px-2 py-1.5 rounded-lg bg-alba-elevated border border-alba-border text-[11px] text-alba-ink-2 hover:text-alba-danger">Quitar</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <div class="flex justify-between text-[10px] text-alba-ink-3">
+                      <span>Oscurecer</span>
+                      <span id="bgOverlayVal" class="font-mono tabular-nums">45%</span>
+                    </div>
+                    <input autocomplete="off" id="bgOverlaySlider" type="range" min="0" max="85" step="5" value="45" class="w-full alba-range" />
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-[10px] text-alba-ink-3">
+                      <span>Desenfoque</span>
+                      <span id="bgBlurVal" class="font-mono tabular-nums">0px</span>
+                    </div>
+                    <input autocomplete="off" id="bgBlurSlider" type="range" min="0" max="12" step="1" value="0" class="w-full alba-range" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 pt-0.5">
+                <div class="flex items-center gap-3">
+                  <label class="flex items-center gap-1.5 text-[11px] text-alba-ink-2">
+                    <span>Texto</span>
+                    <input autocomplete="off" id="stageTextColor" type="color" value="#FDF8F2" class="w-6 h-6 rounded cursor-pointer bg-transparent" />
+                  </label>
+                  <label class="flex items-center gap-1.5 text-[11px] text-alba-ink-2">
+                    <span>Cita</span>
+                    <input autocomplete="off" id="stageRefColor" type="color" value="#DECBB2" class="w-6 h-6 rounded cursor-pointer bg-transparent" />
+                  </label>
+                </div>
+                <button id="btnSaveBgPreset" type="button"
+                  class="px-2.5 py-1 rounded-lg bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-[11px] font-semibold">
+                  + Guardar
+                </button>
+              </div>
+            </div>
+
+            <!-- TAB: SALVAPANTALLAS -->
+            <div id="stagePane-ss" class="stage-pane hidden space-y-2.5">
+              <p class="text-[11px] text-alba-ink-3 leading-snug">Cambia el versículo proyectado automáticamente. Cualquier proyección manual lo detiene.</p>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="block text-[11px] text-alba-ink-2 font-medium">Fuente
+                  <select id="ssSource" class="w-full mt-1 bg-alba-elevated border border-alba-border rounded-lg px-2 py-1 text-[11px]">
+                    <option value="random">Biblia cargada</option>
+                    <option value="sermon">Estudio actual</option>
+                    <option value="saved">Guardados</option>
+                  </select>
+                </label>
+                <label class="block text-[11px] text-alba-ink-2 font-medium">Cada (seg)
+                  <input autocomplete="off" id="ssInterval" type="number" min="3" max="600" value="20"
+                    class="w-full mt-1 bg-alba-inset border border-alba-border rounded-lg px-2 py-1 text-[11px] font-mono tabular-nums" />
+                </label>
+              </div>
+              <div id="ssBibleOptionsRow" class="grid grid-cols-2 gap-2">
+                <label class="block text-[11px] text-alba-ink-2 font-medium">Libro
+                  <select id="ssBook" class="w-full mt-1 bg-alba-elevated border border-alba-border rounded-lg px-2 py-1 text-[11px]">
+                    <option value="">Toda la Biblia</option>
+                  </select>
+                </label>
+                <label class="block text-[11px] text-alba-ink-2 font-medium">Orden
+                  <select id="ssOrder" class="w-full mt-1 bg-alba-elevated border border-alba-border rounded-lg px-2 py-1 text-[11px]">
+                    <option value="random">Aleatorio</option>
+                    <option value="sequential">En orden</option>
+                  </select>
+                </label>
+              </div>
+              <button id="btnSsToggle" type="button" class="w-full py-2 rounded-lg bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-xs font-semibold">
+                Iniciar salvapantallas
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 4: ALABANZAS (AUDIO + PPTX) -->
+    <section id="section-praise" data-section="praise"
+      class="collapsible-panel flex-1 min-w-0 bg-alba-panel border border-alba-border rounded-xl flex flex-col overflow-hidden lg:h-full">
+
+      <div role="button" tabindex="0" data-expand="praise" title="Clic para abrir • Arrastra para reordenar"
+        class="collapsed-rail hidden w-full h-full grid-rows-[1fr_auto_1fr] items-center justify-items-center py-3 bg-alba-panel hover:bg-alba-hover text-alba-ink-2 cursor-pointer select-none">
+        <span class="self-start p-1 rounded-md border border-alba-border bg-alba-elevated inline-flex items-center justify-center"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></span>
+        <span class="vertical-label text-[11px] font-bold tracking-widest uppercase">Alabanzas</span>
+        <div class="self-end flex flex-col items-center gap-1">
+          <span id="praiseRailDot" class="hidden w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span class="text-[9px] font-semibold text-alba-ink-3">Abrir</span>
+        </div>
+      </div>
+
+      <div class="panel-body flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div class="border-b border-alba-border bg-alba-panel shrink-0">
+          <div class="px-2.5 py-1.5 flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span data-drag-handle title="Arrastra para reordenar sección" class="drag-grip p-0.5 -ml-0.5 rounded text-alba-ink-3 hover:text-alba-ink shrink-0">
+                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 16 16"><circle cx="5" cy="3.5" r="1.2"/><circle cx="11" cy="3.5" r="1.2"/><circle cx="5" cy="8" r="1.2"/><circle cx="11" cy="8" r="1.2"/><circle cx="5" cy="12.5" r="1.2"/><circle cx="11" cy="12.5" r="1.2"/></svg>
+              </span>
+              <h2 class="text-[11px] font-bold uppercase tracking-wider text-alba-ink-2 whitespace-nowrap truncate">Alabanzas (<span id="praiseCount">0</span>)</h2>
+            </div>
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button id="btnPraiseSettings" type="button" title="Configurar Alabanzas" aria-label="Configurar Alabanzas" class="p-1 rounded-md text-alba-ink-3 hover:text-alba-ink hover:bg-alba-hover inline-flex items-center justify-center"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg></button>
+              <button type="button" data-hide-section="praise" title="Ocultar sección" aria-label="Ocultar Alabanzas"
+                class="p-1 rounded-md hover:bg-alba-danger-soft text-alba-ink-3 hover:text-alba-danger inline-flex items-center justify-center"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
+              <button type="button" data-toggle-collapse="praise" title="Colapsar / Expandir Alabanzas"
+                class="collapse-btn p-1 rounded-md hover:bg-alba-hover text-alba-ink-2 shrink-0"></button>
+            </div>
+          </div>
+          <div class="px-2 pb-1.5">
+            <div class="flex bg-alba-inset p-0.5 rounded-lg w-full gap-0.5">
+              <button type="button" data-praise-mode="audio" class="praise-mode-btn flex-1 min-w-0 px-1.5 py-1 rounded-md text-[11px] font-semibold text-center whitespace-nowrap truncate">
+                Audio (<span id="praiseAudioTabCount">0</span>)
+              </button>
+              <button type="button" data-praise-mode="pptx" class="praise-mode-btn flex-1 min-w-0 px-1.5 py-1 rounded-md text-[11px] font-semibold text-center whitespace-nowrap truncate">
+                PPTX (<span id="praisePptxTabCount">0</span>)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="praiseBodyWrap" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+          <!-- MODO AUDIO -->
+          <div id="praiseModeAudio" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+            <div class="p-2.5 border-b border-alba-border bg-alba-inset/40 space-y-2 shrink-0">
+              <div class="min-w-0">
+                <p id="praiseNowTitle" class="text-xs font-bold truncate text-alba-ink">Sin reproducción</p>
+                <p id="praiseNowSub" class="text-[10px] text-alba-ink-3 truncate">Elige una alabanza de la biblioteca</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="praiseTimeCur" class="font-mono text-[10px] w-8 text-right tabular-nums text-alba-ink-3">0:00</span>
+                <input autocomplete="off" id="praiseSeek" type="range" min="0" max="1000" value="0" class="flex-1 alba-range" />
+                <span id="praiseTimeDur" class="font-mono text-[10px] w-8 tabular-nums text-alba-ink-3">0:00</span>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1">
+                  <button id="btnPraisePrev" type="button" class="px-2 py-1 rounded-md bg-alba-elevated border border-alba-border hover:bg-alba-hover text-[10px] font-semibold">Ant.</button>
+                  <button id="btnPraisePlay" type="button" aria-label="Reproducir o pausar" class="px-2.5 py-1 rounded-md bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink flex items-center"></button>
+                  <button id="btnPraiseNext" type="button" class="px-2 py-1 rounded-md bg-alba-elevated border border-alba-border hover:bg-alba-hover text-[10px] font-semibold">Sig.</button>
+                  <button id="btnPraiseStop" type="button" class="px-2 py-1 rounded-md bg-alba-elevated border border-alba-border hover:bg-alba-hover text-[10px] font-semibold">Parar</button>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button id="btnPraiseShuffle" type="button" class="px-2 py-1 rounded-md bg-alba-elevated border border-alba-border text-[10px] font-semibold">Aleatorio</button>
+                  <button id="btnPraiseRepeat" type="button" class="px-2 py-1 rounded-md bg-alba-elevated border border-alba-border text-[10px] font-semibold">Repetir: No</button>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] text-alba-ink-3">Vol.</span>
+                <input autocomplete="off" id="praiseVolume" type="range" min="0" max="100" value="80" class="flex-1 alba-range" />
+                <span id="praiseVolumeVal" class="font-mono text-[10px] w-8 text-right tabular-nums text-alba-ink-2">80%</span>
+              </div>
+            </div>
+
+            <div id="audioImportProgressWrap" class="hidden px-2.5 py-1.5 border-b border-alba-border bg-alba-inset space-y-1 shrink-0">
+              <p id="audioImportProgressText" class="text-[10px] font-semibold text-alba-ink truncate">Cargando audio...</p>
+              <div class="w-full h-1 rounded-full bg-alba-panel overflow-hidden">
+                <div id="audioImportProgressBar" class="h-full bg-alba-accent" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="px-2 py-1.5 border-b border-alba-border space-y-1.5 shrink-0">
+              <div class="flex items-center gap-1">
+                <input autocomplete="off" id="praiseSearch" type="text" placeholder="Buscar alabanza..."
+                  class="flex-1 min-w-0 bg-alba-inset border border-alba-border rounded-lg px-2 py-1 text-xs text-alba-ink placeholder:text-alba-muted focus:border-alba-accent focus:outline-none" />
+                <label class="cursor-pointer px-2 py-1 rounded-lg bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-[10px] font-semibold shrink-0">
+                  + Audio
+                  <input autocomplete="off" id="praiseFileInput" type="file" accept="audio/*" multiple class="hidden" />
+                </label>
+                <label class="cursor-pointer px-2 py-1 rounded-lg bg-alba-elevated border border-alba-border hover:bg-alba-hover text-[10px] font-semibold shrink-0">
+                  + Carpeta
+                  <input autocomplete="off" id="praiseAudioFolderInput" type="file" webkitdirectory multiple class="hidden" />
+                </label>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-1">
+                <div id="audioSubViewBar" class="flex bg-alba-inset p-0.5 rounded-md gap-0.5">
+                  <button type="button" data-subview="all" class="px-2 py-0.5 rounded text-[10px] font-semibold">Todo</button>
+                  <button type="button" data-subview="folders" class="px-2 py-0.5 rounded text-[10px] font-semibold">Carpetas</button>
+                  <button type="button" data-subview="collections" class="px-2 py-0.5 rounded text-[10px] font-semibold">Colecciones</button>
+                </div>
+                <button id="btnAudioNewCollection" type="button" class="px-2 py-0.5 rounded-md border border-alba-border text-[10px] font-semibold hover:bg-alba-hover">+ Colección</button>
+              </div>
+              <div id="audioHierarchyBreadcrumb" class="hidden flex items-center flex-wrap gap-1 pt-0.5"></div>
+            </div>
+            <div id="praiseListContainer" class="alba-scroll flex-1 p-2 space-y-1.5 min-h-[160px] lg:min-h-0"></div>
+          </div>
+
+          <!-- MODO PPTX -->
+          <div id="praiseModePptx" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+            <div id="pptxAudioMiniBar" class="hidden px-2.5 py-1 border-b border-alba-border bg-alba-accent-soft flex items-center justify-between gap-2 shrink-0">
+              <span id="pptxAudioMiniTitle" class="text-[11px] font-semibold truncate"></span>
+              <button id="btnPptxAudioMiniPlay" type="button" class="p-1 rounded bg-alba-accent text-alba-accent-ink shrink-0"></button>
+            </div>
+
+            <div id="pptxImportProgressWrap" class="hidden px-2.5 py-1.5 border-b border-alba-border bg-alba-inset space-y-1 shrink-0">
+              <p id="pptxImportProgressText" class="text-[10px] font-semibold text-alba-ink truncate">Importando...</p>
+              <div class="w-full h-1 rounded-full bg-alba-panel overflow-hidden">
+                <div id="pptxImportProgressBar" class="h-full bg-alba-accent" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div id="pptxLibraryView" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+              <div class="p-2 border-b border-alba-border space-y-1.5 shrink-0 bg-alba-panel">
+                <input autocomplete="off" id="pptxSearch" type="text" placeholder="Buscar por título o letra..."
+                  class="w-full bg-alba-inset border border-alba-border rounded-lg px-2 py-1 text-xs text-alba-ink placeholder:text-alba-muted focus:border-alba-accent focus:outline-none" />
+                <div class="flex items-center gap-1.5">
+                  <label class="flex-1 cursor-pointer text-center px-2 py-1 rounded-lg bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-[10px] font-semibold">
+                    + Agregar PPTX
+                    <input autocomplete="off" id="pptxFileInput" type="file" accept=".pptx,.ppt" multiple class="hidden" />
+                  </label>
+                  <label class="flex-1 cursor-pointer text-center px-2 py-1 rounded-lg bg-alba-elevated border border-alba-border hover:bg-alba-hover text-[10px] font-semibold">
+                    + Carpeta
+                    <input autocomplete="off" id="pptxFolderInput" type="file" webkitdirectory multiple class="hidden" />
+                  </label>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-1">
+                  <div id="pptxSubViewBar" class="flex bg-alba-inset p-0.5 rounded-md gap-0.5">
+                    <button type="button" data-subview="all" class="px-2 py-0.5 rounded text-[10px] font-semibold">Todo</button>
+                    <button type="button" data-subview="folders" class="px-2 py-0.5 rounded text-[10px] font-semibold">Carpetas</button>
+                    <button type="button" data-subview="collections" class="px-2 py-0.5 rounded text-[10px] font-semibold">Colecciones</button>
+                  </div>
+                  <button id="btnPptxNewCollection" type="button" class="px-2 py-0.5 rounded-md border border-alba-border text-[10px] font-semibold hover:bg-alba-hover">+ Colección</button>
+                </div>
+                <div id="pptxHierarchyBreadcrumb" class="hidden flex items-center flex-wrap gap-1 pt-0.5"></div>
+                <div id="pptxCollectionActionsRow" class="hidden flex flex-wrap items-center gap-1 pt-1 border-t border-alba-border">
+                  <label class="cursor-pointer px-2 py-0.5 rounded bg-alba-accent text-alba-accent-ink text-[10px] font-semibold">
+                    + PPTX aquí
+                    <input autocomplete="off" id="pptxCollectionFileInput" type="file" accept=".pptx,.ppt" multiple class="hidden" />
+                  </label>
+                  <label class="cursor-pointer px-2 py-0.5 rounded bg-alba-elevated border border-alba-border text-[10px] font-semibold">
+                    + Carpeta
+                    <input autocomplete="off" id="pptxCollectionFolderInput" type="file" webkitdirectory multiple class="hidden" />
+                  </label>
+                  <button id="btnPptxAssignFolderToCol" type="button" class="px-2 py-0.5 rounded border border-alba-border text-[10px] font-semibold hover:bg-alba-hover">De carpeta</button>
+                  <div class="ml-auto flex items-center gap-1">
+                    <button id="btnPptxColSortAZ" type="button" title="Ordenar A-Z" class="px-1.5 py-0.5 rounded bg-alba-inset hover:bg-alba-hover text-[10px] font-bold">A-Z</button>
+                    <button id="btnPptxColSortZA" type="button" title="Ordenar Z-A" class="px-1.5 py-0.5 rounded bg-alba-inset hover:bg-alba-hover text-[10px] font-bold">Z-A</button>
+                  </div>
+                </div>
+              </div>
+              <div id="pptxListContainer" class="alba-scroll flex-1 p-2 space-y-1.5 min-h-[160px] lg:min-h-0"></div>
+            </div>
+
+            <div id="pptxSlidesView" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+              <div class="px-2.5 py-1.5 border-b border-alba-border space-y-1.5 shrink-0 bg-alba-panel">
+                <div class="flex items-center justify-between gap-1.5">
+                  <button id="btnPptxBackToList" type="button" class="px-2 py-0.5 rounded bg-alba-inset hover:bg-alba-hover text-[10px] font-semibold shrink-0 inline-flex items-center gap-0.5">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                    <span>Cantos</span>
+                  </button>
+                  <p id="pptxSelectedTitle" class="text-xs font-bold truncate flex-1 min-w-0"></p>
+                  <span id="pptxSlidesCounter" class="px-1.5 py-0.5 rounded bg-alba-inset text-[10px] font-mono font-bold shrink-0 tabular-nums">0 / 0</span>
+                  <button id="btnPptxSendAllToStudy" type="button" class="px-2 py-0.5 rounded bg-alba-accent text-alba-accent-ink text-[10px] font-semibold shrink-0">+ Estudio</button>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[10px] text-alba-ink-3 font-medium">Modo al proyectar:</span>
+                  <div class="flex bg-alba-inset p-0.5 rounded-md">
+                    <button type="button" data-pptx-display="theme" class="pptx-display-btn px-2 py-0.5 rounded text-[10px] font-semibold">Estilo App</button>
+                    <button type="button" data-pptx-display="original" class="pptx-display-btn px-2 py-0.5 rounded text-[10px] font-semibold">Original PPTX</button>
+                  </div>
+                </div>
+              </div>
+              <div id="pptxSlidesContainer" class="alba-scroll flex-1 p-2 grid grid-cols-2 gap-1.5 content-start min-h-[160px] lg:min-h-0"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       OVERLAY PANTALLA COMPLETA (PANTALLA PRINCIPAL)
+       ========================================================= -->
+  <div id="fullscreenOverlay" class="hidden fixed inset-0 z-50 bg-black flex items-center justify-center">
+    <div id="fsAspectFrame" class="relative overflow-hidden bg-black flex items-center justify-center" style="width: 100%; height: 100dvh;">
+      <div id="fsStage" class="stage-canvas">
+        <div id="fsBgImage" class="hidden stage-bg-layer"></div>
+        <div id="fsBgOverlay" class="hidden stage-bg-overlay"></div>
+        <img id="fsPptxImage" class="hidden stage-pptx-full-img" alt="" />
+        <div id="fsPptxLayer" class="hidden stage-pptx-layer"></div>
+
+        <div id="fsTopBar" class="hidden stage-top-bar">
+          <div id="fsSlotTopLeft" class="stage-corner-slot stage-corner-left">
+            <div id="fsHeader" class="stage-header-text hidden"></div>
+          </div>
+          <div id="fsSlotTopRight" class="stage-corner-slot stage-corner-right"></div>
+        </div>
+
+        <div id="fsCenterZone" class="stage-center-zone">
+          <div id="fsSlideContent" class="slide-fade stage-slide-content">
+            <p id="fsRefTop" class="hidden stage-ref-top"></p>
+            <div id="fsTextContainer" class="stage-text-body leading-relaxed"></div>
+            <p id="fsRefBottom" class="hidden stage-ref-bottom"></p>
+          </div>
+
+          <div id="fsTimerContent" class="hidden slide-fade stage-timer-wrap">
+            <p id="fsTimerLabel" class="stage-timer-label">TIEMPO</p>
+            <p id="fsTimerClock" class="stage-timer-clock">05:00</p>
+            <div class="stage-timer-track">
+              <div id="fsTimerBar" class="stage-timer-bar" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="fsBottomBar" class="hidden stage-bottom-bar">
+          <div id="fsSlotBottomLeft" class="stage-corner-slot stage-corner-left"></div>
+          <div id="fsSlotBottomRight" class="stage-corner-slot stage-corner-right">
+            <div id="fsFooter" class="stage-footer-text hidden"></div>
+          </div>
+        </div>
+
+        <div id="fsMiniTimer" class="hidden stage-mini-timer"></div>
+        <div id="fsVersionCorner" class="hidden stage-version-corner"></div>
+        <div id="fsBlackout" class="hidden stage-blackout"></div>
+        <div id="fsLaserDot" class="hidden stage-laser-dot"></div>
+      </div>
+    </div>
+
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 max-w-[calc(100vw-24px)] flex flex-wrap items-center justify-center gap-1.5 bg-neutral-900/95 text-neutral-100 px-3 py-1.5 rounded-xl border border-white/15 shadow-2xl">
+      <button id="fsBtnPrev" type="button" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg><span>Ant</span></button>
+      <span id="fsCounter" class="text-xs font-mono px-2 opacity-80 tabular-nums">1 / 1</span>
+      <button id="fsBtnNext" type="button" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1"><span>Sig</span><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
+      <div class="w-px h-4 bg-white/20 mx-0.5"></div>
+      <button id="fsBtnTimer" type="button" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs">Timer (T)</button>
+      <button id="fsBtnBlack" type="button" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs">Negro</button>
+      <button id="fsBtnClear" type="button" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs">Fondo</button>
+      <button id="fsBtnLaser" type="button" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs">Láser</button>
+      <button id="fsBtnExit" type="button" class="px-3 py-1 rounded-lg bg-red-700 hover:bg-red-600 text-xs font-semibold text-white">Salir</button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       DIALOG NATIVO: CONFIGURACIÓN (SIDEBAR MODERNO)
+       ========================================================= -->
+  <dialog id="settingsModal" class="alba-dialog w-[min(980px,95vw)] h-[min(680px,88dvh)]" closedby="any" aria-labelledby="settingsModalTitle">
+    <div class="px-4 py-3 border-b border-alba-border bg-alba-panel flex items-center justify-between shrink-0">
+      <div>
+        <h2 id="settingsModalTitle" class="text-sm font-bold text-alba-ink">Configuración de Keryx</h2>
+        <p class="text-[11px] text-alba-ink-3">General, pantallas, proyección, Biblias, alabanzas e información técnica</p>
+      </div>
+      <button id="btnCloseSettings" type="button" aria-label="Cerrar configuración" class="w-7 h-7 rounded-lg hover:bg-alba-hover text-alba-ink-2 hover:text-alba-ink inline-flex items-center justify-center">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="flex-1 min-h-0 flex flex-col sm:flex-row overflow-hidden">
+      <!-- Navegación lateral -->
+      <nav aria-label="Secciones de configuración" class="sm:w-44 shrink-0 border-b sm:border-b-0 sm:border-r border-alba-border bg-alba-inset/40 p-2 flex sm:flex-col gap-0.5 overflow-x-auto sm:overflow-y-auto">
+        <button type="button" data-settings-tab="appearance" class="settings-tab-btn shrink-0 text-left px-3 py-2 text-xs font-semibold rounded-lg">General</button>
+        <button type="button" data-settings-tab="monitors" class="settings-tab-btn shrink-0 text-left px-3 py-2 text-xs font-semibold rounded-lg">Pantallas</button>
+        <button type="button" data-settings-tab="projection" class="settings-tab-btn shrink-0 text-left px-3 py-2 text-xs font-semibold rounded-lg">Proyección</button>
+        <button type="button" data-settings-tab="bibles" class="settings-tab-btn shrink-0 text-left px-3 py-2 text-xs font-semibold rounded-lg">Biblias</button>
+        <button type="button" data-settings-tab="praise" class="settings-tab-btn shrink-0 text-left px-3 py-2 text-xs font-semibold rounded-lg">Alabanzas</button>
+        <button type="button" data-settings-tab="about" class="settings-tab-btn shrink-0 text-left px-3 py-2 text-xs font-semibold rounded-lg">Acerca de</button>
+      </nav>
+
+      <!-- Contenido -->
+      <div class="alba-scroll flex-1 min-h-0 p-4">
+
+        <!-- TAB 1: GENERAL -->
+        <div id="settingsPane-appearance" class="settings-pane space-y-3.5">
+          <div class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border space-y-2.5">
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-alba-ink-2">Tema de la Interfaz</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button type="button" data-theme-mode="light" data-active="true" aria-pressed="true" class="theme-mode-card p-3 rounded-xl border text-left space-y-1">
+                <div class="flex items-center gap-2 text-xs font-bold">
+                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
+                  <span>Claro</span>
+                </div>
+                <div class="text-[11px] opacity-80">Interfaz clara ideal para estudio e iglesias iluminadas.</div>
+              </button>
+              <button type="button" data-theme-mode="dark" data-active="false" aria-pressed="false" class="theme-mode-card p-3 rounded-xl border text-left space-y-1">
+                <div class="flex items-center gap-2 text-xs font-bold">
+                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+                  <span>Oscuro</span>
+                </div>
+                <div class="text-[11px] opacity-80">Interfaz oscura de bajo deslumbramiento para poca luz.</div>
+              </button>
+              <button type="button" data-theme-mode="system" data-active="false" aria-pressed="false" class="theme-mode-card p-3 rounded-xl border text-left space-y-1">
+                <div class="flex items-center gap-2 text-xs font-bold">
+                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path stroke-linecap="round" d="M8 21h8m-4-4v4"/></svg>
+                  <span>Sistema</span>
+                </div>
+                <div class="text-[11px] opacity-80">Sigue automáticamente la preferencia de Windows.</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-[11px] font-bold uppercase tracking-wider text-alba-ink-2">Secciones y Orden del Espacio</h3>
+                <p class="text-[11px] text-alba-ink-3">Arrastra para reordenar, oculta o restaura secciones.</p>
+              </div>
+              <button id="btnResetLayoutInSettings" type="button" class="px-2.5 py-1 rounded-lg bg-alba-elevated border border-alba-border hover:bg-alba-hover text-xs font-semibold shrink-0">
+                Restablecer orden
+              </button>
+            </div>
+            <div id="cfgSectionOrderList" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            <div class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border flex items-center justify-between gap-3">
+              <div>
+                <p class="text-xs font-bold text-alba-ink">Guía Interactiva</p>
+                <p class="text-[11px] text-alba-ink-3">Recorre las funciones clave de Alba.</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5 shrink-0">
+                <button id="btnRestartInitialSetup" type="button" class="px-2.5 py-1 rounded-lg bg-alba-elevated border border-alba-border hover:bg-alba-hover text-[11px] font-semibold">Setup</button>
+                <button id="btnRestartOnboarding" type="button" class="px-2.5 py-1 rounded-lg bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-[11px] font-semibold">Guía</button>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border flex items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <p class="text-xs font-bold text-alba-ink">Datos Demo</p>
+                  <span id="cfgDemoStatusBadge" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-alba-inset text-alba-ink-2">Desactivados</span>
+                </div>
+                <p class="text-[11px] text-alba-ink-3">Contenido temporal para pruebas rápidas.</p>
+              </div>
+              <button id="btnToggleDemoData" type="button" class="px-2.5 py-1 rounded-lg bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-[11px] font-semibold shrink-0">
+                Activar demo
+              </button>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold text-alba-ink">Restablecer valores de fábrica</p>
+              <p class="text-[11px] text-alba-ink-3">Vuelve a los valores iniciales de proyección, aspecto y tema.</p>
+            </div>
+            <button id="btnResetDefaults" type="button" class="px-3 py-1.5 rounded-lg bg-alba-elevated border border-alba-border hover:bg-alba-danger-soft hover:text-alba-danger text-xs font-semibold shrink-0">
+              Restablecer
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 2: PANTALLAS -->
+        <div id="settingsPane-monitors" class="settings-pane hidden space-y-3.5">
+          <div class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-[11px] font-bold uppercase tracking-wider text-alba-ink-2">Pantallas y Proyectores Conectados</h3>
+                <p class="text-[11px] text-alba-ink-3">En modo automático, Presentar prioriza la pantalla secundaria.</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="btnIdentifyScreens" type="button" class="px-2.5 py-1 rounded-lg bg-alba-elevated border border-alba-border hover:bg-alba-hover text-xs font-semibold">Identificar</button>
+                <button id="btnDetectMonitors" type="button" class="px-2.5 py-1 rounded-lg bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-xs font-semibold">Detectar pantallas</button>
+              </div>
+            </div>
+            <div id="monitorsListContainer" class="space-y-2"></div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border space-y-2">
+            <h4 class="text-xs font-bold text-alba-ink">Agregar pantalla secundaria manualmente</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input autocomplete="off" id="manualMonitorLabel" type="text" placeholder="Nombre (ej. Proyector Templo)"
+                class="bg-alba-elevated border border-alba-border rounded-lg px-2.5 py-1.5 text-xs" />
+              <select id="manualMonitorPosition" class="bg-alba-elevated border border-alba-border rounded-lg px-2.5 py-1.5 text-xs">
+                <option value="right">A la derecha de la pantalla principal</option>
+                <option value="left">A la izquierda de la pantalla principal</option>
+                <option value="top">Arriba de la pantalla principal</option>
+                <option value="bottom">Abajo de la pantalla principal</option>
+                <option value="custom">Coordenadas X / Y personalizadas</option>
+              </select>
+              <label class="flex items-center gap-2 text-[11px]">
+                <span class="shrink-0 w-10">Ancho</span>
+                <input autocomplete="off" id="manualMonitorWidth" type="number" value="1920" min="320" class="w-full bg-alba-elevated border border-alba-border rounded-lg px-2 py-1 text-xs font-mono" />
+              </label>
+              <label class="flex items-center gap-2 text-[11px]">
+                <span class="shrink-0 w-10">Alto</span>
+                <input autocomplete="off" id="manualMonitorHeight" type="number" value="1080" min="240" class="w-full bg-alba-elevated border border-alba-border rounded-lg px-2 py-1 text-xs font-mono" />
+              </label>
+            </div>
+            <div id="manualMonitorCoordsBox" class="hidden grid grid-cols-2 gap-2">
+              <label class="flex items-center gap-2 text-[11px]">
+                <span class="shrink-0">Pos. X</span>
+                <input autocomplete="off" id="manualMonitorLeft" type="number" value="1920" class="w-full bg-alba-elevated border border-alba-border rounded-lg px-2 py-1 text-xs font-mono" />
+              </label>
+              <label class="flex items-center gap-2 text-[11px]">
+                <span class="shrink-0">Pos. Y</span>
+                <input autocomplete="off" id="manualMonitorTop" type="number" value="0" class="w-full bg-alba-elevated border border-alba-border rounded-lg px-2 py-1 text-xs font-mono" />
+              </label>
+            </div>
+            <div class="flex justify-end">
+              <button id="btnAddManualMonitor" type="button" class="px-3 py-1.5 rounded-lg bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-xs font-semibold">+ Guardar pantalla</button>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs">
+              <p class="font-bold text-alba-ink">Presentar en la pantalla destino</p>
+              <p class="text-[11px] text-alba-ink-3">También disponible desde el menú junto a "Presentar".</p>
+            </div>
+            <div class="flex gap-2">
+              <button id="btnCloseExternalMonitorSettings" type="button" class="px-3 py-1.5 rounded-lg bg-alba-elevated border border-alba-border hover:bg-alba-hover text-xs font-semibold">Cerrar externa</button>
+              <button id="btnLaunchSelectedMonitor" type="button" class="px-3 py-1.5 rounded-lg bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-xs font-semibold">Presentar ahora</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: PROYECCIÓN Y PERFILES -->
+        <div id="settingsPane-projection" class="settings-pane hidden space-y-3.5">
+          <div class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-[11px] font-bold uppercase tracking-wider text-alba-ink-2">Perfiles de Proyección</h3>
+                <p class="text-[11px] text-alba-ink-3">Guarda estilos visuales o configuraciones completas.</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button id="btnCfgNewProfile" type="button" class="px-2.5 py-1 rounded-lg bg-alba-accent text-alba-accent-ink text-xs font-semibold">+ Guardar actual</button>
+                <button id="btnExportProfiles" type="button" class="px-2.5 py-1 rounded-lg bg-alba-elevated border border-alba-border text-xs font-semibold">Exportar</button>
+                <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-alba-elevated border border-alba-border text-xs font-semibold">
+                  Importar
+                  <input autocomplete="off" id="importProfilesInput" type="file" accept=".json,application/json" class="hidden" />
+                </label>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 bg-alba-elevated border border-alba-border rounded-lg p-1.5">
+              <select id="stageProfileSelect" class="min-w-[140px] flex-1 bg-alba-elevated border border-alba-border rounded-lg px-2 py-1 text-xs">
+                <option value="">— Seleccionar perfil activo —</option>
+              </select>
+              <button id="btnUpdateCurrentProfile" type="button" class="px-2.5 py-1 rounded-lg bg-alba-inset hover:bg-alba-hover text-xs font-semibold">Actualizar</button>
+              <button id="btnOpenSaveProfile" type="button" class="px-2.5 py-1 rounded-lg bg-alba-accent text-alba-accent-ink text-xs font-semibold">+ Nuevo</button>
+            </div>
+            <div id="cfgProfilesList" class="space-y-2"></div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border space-y-2">
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-alba-ink-2">Relación de Aspecto</h3>
+            <div class="grid grid-cols-3 sm:grid-cols-7 gap-1.5">
+              <button type="button" data-aspect="auto" id="aspectOptAuto" class="aspect-opt-btn py-1.5 px-1.5 rounded-lg border text-xs font-semibold">Auto</button>
+              <button type="button" data-aspect="16:9" class="aspect-opt-btn py-1.5 px-1.5 rounded-lg border text-xs font-semibold">16:9<span class="block text-[9px] font-normal opacity-75">HD</span></button>
+              <button type="button" data-aspect="16:10" class="aspect-opt-btn py-1.5 px-1.5 rounded-lg border text-xs font-semibold">16:10<span class="block text-[9px] font-normal opacity-75">WUXGA</span></button>
+              <button type="button" data-aspect="4:3" class="aspect-opt-btn py-1.5 px-1.5 rounded-lg border text-xs font-semibold">4:3<span class="block text-[9px] font-normal opacity-75">Clásico</span></button>
+              <button type="button" data-aspect="21:9" class="aspect-opt-btn py-1.5 px-1.5 rounded-lg border text-xs font-semibold">21:9<span class="block text-[9px] font-normal opacity-75">Ultra</span></button>
+              <button type="button" data-aspect="9:16" class="aspect-opt-btn py-1.5 px-1.5 rounded-lg border text-xs font-semibold">9:16<span class="block text-[9px] font-normal opacity-75">Vert.</span></button>
+              <button type="button" data-aspect="1:1" class="aspect-opt-btn py-1.5 px-1.5 rounded-lg border text-xs font-semibold">1:1<span class="block text-[9px] font-normal opacity-75">Cuad.</span></button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            <label class="block p-3 rounded-xl bg-alba-inset/40 border border-alba-border space-y-1.5">
+              <span class="block text-xs font-bold text-alba-ink">Posición vertical</span>
+              <select id="cfgVerticalAlign" class="w-full bg-alba-elevated border border-alba-border rounded-lg px-2 py-1 text-xs">
+                <option value="top">Arriba</option>
+                <option value="center">Centro</option>
+                <option value="bottom">Abajo (tercio inferior)</option>
+              </select>
+            </label>
+            <label class="block p-3 rounded-xl bg-alba-inset/40 border border-alba-border space-y-1.5">
+              <span class="block text-xs font-bold text-alba-ink">Posición de la cita</span>
+              <select id="cfgRefPosition" class="w-full bg-alba-elevated border border-alba-border rounded-lg px-2 py-1 text-xs">
+                <option value="bottom">Debajo del versículo</option>
+                <option value="top">Arriba del versículo</option>
+                <option value="hidden">Ocultar cita</option>
+              </select>
+            </label>
+            <div class="p-3 rounded-xl bg-alba-inset/40 border border-alba-border space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="font-bold text-alba-ink">Márgenes</span>
+                <span id="cfgPaddingLabel" class="font-mono font-bold tabular-nums">8%</span>
+              </div>
+              <input autocomplete="off" id="cfgPaddingSlider" type="range" min="0" max="18" step="1" value="8" class="w-full alba-range" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-xl bg-alba-inset/40 border border-alba-border space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label class="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                  <input autocomplete="off" id="cfgFrameEnabled" type="checkbox" class="rounded" />
+                  <span>Marco exterior de proyección</span>
+                </label>
+                <input autocomplete="off" id="cfgFrameColor" type="color" value="#000000" title="Color del marco" class="w-7 h-6 rounded cursor-pointer bg-transparent" />
+              </div>
+              <label class="flex items-center gap-2 text-xs font-bold cursor-pointer pt-1.5 border-t border-alba-border">
+                <input autocomplete="off" id="cfgForceMaxFont" type="checkbox" class="rounded" />
+                <span>Forzar tamaño máximo de texto</span>
+              </label>
+            </div>
+            <div class="p-3 rounded-xl bg-alba-inset/40 border border-alba-border space-y-2">
+              <label class="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                <input autocomplete="off" id="cfgDualEnabled" type="checkbox" class="rounded" />
+                <span>Fijar 2 versiones lado a lado</span>
+              </label>
+              <div class="grid grid-cols-2 gap-2">
+                <select id="cfgDualVerA" class="bg-alba-elevated border border-alba-border rounded-md px-1.5 py-1 text-[11px]"></select>
+                <select id="cfgDualVerB" class="bg-alba-elevated border border-alba-border rounded-md px-1.5 py-1 text-[11px]"></select>
+              </div>
+              <p id="cfgDualNote" class="text-[10px] text-alba-ink-3"></p>
+            </div>
+          </div>
+
+          <!-- Añadidos en las 4 esquinas -->
+          <div class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border space-y-2.5">
+            <div>
+              <h3 class="text-[11px] font-bold uppercase tracking-wider text-alba-ink-2">Añadidos en las 4 Esquinas</h3>
+              <p class="text-[11px] text-alba-ink-3">Activa, oculta o arrastra cada elemento (Encabezado, Mini Timer, Versión, Pie).</p>
+            </div>
+            <div id="visualCornersEditor"></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label class="block">
+                <span class="block text-[11px] font-semibold mb-1">Texto de Encabezado</span>
+                <input autocomplete="off" id="cfgHeaderText" type="text" placeholder="Ej. Iglesia Central • Culto Dominical"
+                  class="w-full bg-alba-elevated border border-alba-border rounded-lg px-2.5 py-1.5 text-xs" />
+              </label>
+              <label class="block">
+                <span class="block text-[11px] font-semibold mb-1">Texto de Pie / Leyenda</span>
+                <input autocomplete="off" id="cfgFooterText" type="text" placeholder="Ej. Serie: Fe en Tiempos Difíciles"
+                  class="w-full bg-alba-elevated border border-alba-border rounded-lg px-2.5 py-1.5 text-xs" />
+              </label>
+            </div>
+
+            <div class="pt-2 border-t border-alba-border space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-alba-ink">Estilo de las 4 Esquinas</span>
+                <label class="flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer">
+                  <input autocomplete="off" id="cfgCornerMatchRef" type="checkbox" class="rounded" checked />
+                  <span>Igualar a la cita</span>
+                </label>
+              </div>
+              <div id="cfgCornerCustomBox" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label class="block">
+                  <span class="block text-[11px] font-semibold mb-1">Fuente</span>
+                  <select id="cfgCornerFontFamily" class="w-full bg-alba-elevated border border-alba-border rounded-lg px-2 py-1 text-xs">
+                    <option value="sans">Inter</option>
+                    <option value="serif">Merriweather</option>
+                    <option value="display">Playfair Display</option>
+                    <option value="lora">Lora</option>
+                    <option value="libre-baskerville">Libre Baskerville</option>
+                    <option value="crimson-pro">Crimson Pro</option>
+                    <option value="eb-garamond">EB Garamond</option>
+                    <option value="cinzel">Cinzel</option>
+                    <option value="roboto">Roboto</option>
+                    <option value="open-sans">Open Sans</option>
+                    <option value="montserrat">Montserrat</option>
+                    <option value="lato">Lato</option>
+                    <option value="poppins">Poppins</option>
+                    <option value="oswald">Oswald</option>
+                    <option value="georgia">Georgia</option>
+                    <option value="cambria">Cambria</option>
+                    <option value="calibri">Calibri</option>
+                    <option value="candara">Candara</option>
+                    <option value="constantia">Constantia</option>
+                    <option value="garamond">Garamond</option>
+                    <option value="segoe-ui">Segoe UI</option>
+                    <option value="arial">Arial</option>
+                    <option value="verdana">Verdana</option>
+                    <option value="trebuchet">Trebuchet MS</option>
+                  </select>
+                </label>
+                <div>
+                  <div class="flex justify-between text-[11px] font-semibold mb-1">
+                    <label for="cfgCornerFontSize">Tamaño</label>
+                    <span id="cfgCornerFontSizeVal" class="font-mono tabular-nums">16px</span>
+                  </div>
+                  <input autocomplete="off" id="cfgCornerFontSize" type="range" min="10" max="42" step="1" value="16" class="w-full alba-range" />
+                </div>
+                <div class="flex items-center gap-3">
+                  <label class="block">
+                    <span class="block text-[11px] font-semibold mb-1">Color texto</span>
+                    <input autocomplete="off" id="cfgCornerTextColor" type="color" value="#FDF8F2" class="w-8 h-7 rounded cursor-pointer border border-alba-border bg-transparent" />
+                  </label>
+                  <div class="flex items-center gap-1 pt-4">
+                    <button id="btnCornerBold" type="button" class="px-2 py-1 rounded border text-xs font-bold">N</button>
+                    <button id="btnCornerItalic" type="button" class="px-2 py-1 rounded border text-xs italic">K</button>
+                    <button id="btnCornerUpper" type="button" class="px-2 py-1 rounded border text-xs font-semibold">AA</button>
+                  </div>
+                </div>
+                <div class="space-y-1.5">
+                  <label class="flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer">
+                    <input autocomplete="off" id="cfgCornerBgEnabled" type="checkbox" class="rounded" checked />
+                    <span>Fondo tipo píldora</span>
+                  </label>
+                  <div class="flex items-center gap-2">
+                    <input autocomplete="off" id="cfgCornerBgColor" type="color" value="#000000" class="w-7 h-6 rounded cursor-pointer border border-alba-border bg-transparent shrink-0" />
+                    <input autocomplete="off" id="cfgCornerBgOpacity" type="range" min="0" max="100" step="5" value="40" class="flex-1 alba-range" />
+                    <span id="cfgCornerBgOpacityVal" class="text-[11px] font-mono w-9 text-right tabular-nums">40%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: BIBLIAS -->
+        <div id="settingsPane-bibles" class="settings-pane hidden space-y-3.5">
+          <div class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <h3 class="text-[11px] font-bold uppercase tracking-wider text-alba-ink-2">Archivo de Biblia configurado</h3>
+              <p id="cfgBiblePathLabel" class="text-[11px] font-mono text-alba-ink-3 truncate mt-0.5">Ningún archivo configurado todavía</p>
+              <p id="cfgBibleErrorMsg" class="hidden text-[11px] text-alba-danger mt-1 break-words"></p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="btnReloadConfiguredBible" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-alba-elevated border border-alba-border text-xs font-semibold">Recargar</button>
+              <button id="btnPickNativeBible" type="button" class="px-3 py-1.5 rounded-lg bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-xs font-semibold">Configurar archivo (.JSON)</button>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-[11px] font-bold uppercase tracking-wider text-alba-ink-2">Biblias cargadas (<span id="settingsBibleCount">0</span>)</h3>
+              <button id="btnLoadDemoVersions" type="button" class="text-xs font-semibold text-alba-accent hover:underline">+ Activar demo</button>
+            </div>
+            <div id="settingsBibleList" class="space-y-1.5"></div>
+          </div>
+
+          <div id="bundledBiblesSection" class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border space-y-2">
+            <div>
+              <h3 class="text-[11px] font-bold uppercase tracking-wider text-alba-ink-2">Biblias incluidas offline (<span id="bundledBiblesCount">0</span>)</h3>
+              <p id="bundledBiblesHint" class="text-[11px] text-alba-ink-3">Carga cualquiera de las 19 Biblias locales incluidas.</p>
+            </div>
+            <div id="bundledBiblesList" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border space-y-2">
+            <div>
+              <h3 class="text-[11px] font-bold uppercase tracking-wider text-alba-ink-2">Importar versiones o paquete de Biblias</h3>
+              <p class="text-[11px] text-alba-ink-3">Carga uno o varios archivos .JSON, o un paquete .ZIP con Biblias y manifest.json opcional.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <label class="cursor-pointer bg-alba-elevated hover:bg-alba-hover border border-dashed border-alba-border-strong rounded-lg p-2 text-center text-xs font-semibold">
+                Importar .JSON
+                <input autocomplete="off" id="jsonFileInput" type="file" accept=".json,application/json" multiple class="hidden" />
+              </label>
+              <label class="cursor-pointer bg-alba-elevated hover:bg-alba-hover border border-dashed border-alba-accent/70 text-alba-accent rounded-lg p-2 text-center text-xs font-semibold">
+                Importar paquete (.ZIP)
+                <input autocomplete="off" id="biblePackZipInput" type="file" accept=".zip,application/zip" class="hidden" />
+              </label>
+              <button id="btnDownloadTemplate" type="button" class="px-3.5 py-2 rounded-lg bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-xs font-semibold">Descargar plantilla</button>
+            </div>
+            <p id="biblePackImportStatus" class="hidden text-[11px] text-alba-ink-3"></p>
+          </div>
+        </div>
+
+        <!-- TAB 5: ALABANZAS -->
+        <div id="settingsPane-praise" class="settings-pane hidden space-y-3.5">
+          <div class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-[11px] font-bold uppercase tracking-wider text-alba-ink-2">Presentaciones PowerPoint (<span id="cfgPptxCount">0</span>)</h3>
+                <p class="text-[11px] text-alba-ink-3">Importa archivos .pptx o carpetas completas.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-alba-accent text-alba-accent-ink text-xs font-semibold">
+                  Agregar PPTX
+                  <input autocomplete="off" id="cfgPptxFiles" type="file" accept=".pptx,.ppt" multiple class="hidden" />
+                </label>
+                <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-alba-elevated border border-alba-border text-xs font-semibold">
+                  Carpeta
+                  <input autocomplete="off" id="cfgPptxFolder" type="file" webkitdirectory multiple class="hidden" />
+                </label>
+                <button id="btnPptxClearAll" type="button" class="px-2.5 py-1 rounded-lg bg-alba-danger-soft text-alba-danger text-xs font-semibold">Vaciar PPTX</button>
+              </div>
+            </div>
+            <label class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold shrink-0">Modo de proyección PPTX:</span>
+              <select id="cfgPptxDisplayMode" class="flex-1 sm:flex-initial sm:min-w-[260px] bg-alba-elevated border border-alba-border rounded-lg px-2 py-1 text-[11px]">
+                <option value="theme">Usar diseño / perfil de Keryx</option>
+                <option value="original">Conservar fondo / imagen original del PPTX</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-[11px] font-bold uppercase tracking-wider text-alba-ink-2">Biblioteca de Audio (<span id="cfgPraiseCount">0</span>)</h3>
+                <p class="text-[11px] text-alba-ink-3">Carga pistas y organízalas en carpetas o colecciones.</p>
+              </div>
+              <div class="flex gap-1.5">
+                <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-alba-accent text-alba-accent-ink text-xs font-semibold">
+                  Agregar audios
+                  <input autocomplete="off" id="cfgPraiseFiles" type="file" accept="audio/*" multiple class="hidden" />
+                </label>
+                <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-alba-elevated border border-alba-border text-xs font-semibold">
+                  Carpeta
+                  <input autocomplete="off" id="cfgPraiseFolder" type="file" webkitdirectory multiple class="hidden" />
+                </label>
+              </div>
+            </div>
+            <div class="p-3 rounded-lg bg-alba-elevated border border-alba-border grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <div class="flex justify-between text-xs font-bold"><span>Volumen</span><span id="cfgPraiseVolumeVal" class="font-mono tabular-nums">80%</span></div>
+                <input autocomplete="off" id="cfgPraiseVolume" type="range" min="0" max="100" value="80" class="w-full alba-range mt-1" />
+              </div>
+              <label class="block">
+                <span class="block text-xs font-bold mb-1">Fundido (segundos)</span>
+                <input autocomplete="off" id="cfgPraiseFade" type="number" min="0" max="10" step="1" value="2" class="w-20 bg-alba-inset border border-alba-border rounded-lg px-2 py-1 text-[11px] font-mono" />
+              </label>
+              <label class="block">
+                <span class="block text-xs font-bold mb-1">Repetir</span>
+                <select id="cfgPraiseRepeat" class="w-full bg-alba-elevated border border-alba-border rounded-lg px-2 py-1 text-[11px]">
+                  <option value="off">No repetir</option>
+                  <option value="all">Toda la biblioteca</option>
+                  <option value="one">Solo la alabanza actual</option>
+                </select>
+              </label>
+              <label class="block">
+                <span class="block text-xs font-bold mb-1">Orden</span>
+                <select id="cfgPraiseSort" class="w-full bg-alba-elevated border border-alba-border rounded-lg px-2 py-1 text-[11px]">
+                  <option value="added">Orden de carga</option>
+                  <option value="name">Nombre (A-Z)</option>
+                </select>
+              </label>
+              <label class="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                <input autocomplete="off" id="cfgPraiseShuffle" type="checkbox" class="rounded" /><span>Reproducción aleatoria</span>
+              </label>
+              <label class="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                <input autocomplete="off" id="cfgPraiseAutoNext" type="checkbox" class="rounded" /><span>Pasar a la siguiente al terminar</span>
+              </label>
+            </div>
+            <div id="cfgPraiseList" class="space-y-1.5"></div>
+            <button id="btnPraiseClearAll" type="button" class="px-3 py-1.5 rounded-lg bg-alba-danger-soft text-alba-danger text-xs font-semibold">Vaciar biblioteca de audio</button>
+          </div>
+        </div>
+
+        <!-- TAB 6: ACERCA DE -->
+        <div id="settingsPane-about" class="settings-pane hidden space-y-3.5">
+          <div class="p-4 rounded-xl bg-alba-inset/40 border border-alba-border flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <img src="/keryx-icon.png" alt="Keryx" class="w-11 h-11 rounded-xl object-contain shrink-0" />
+              <div>
+                <h3 class="text-sm font-bold text-alba-ink">Keryx • Consola de Presentación Offline</h3>
+                <p class="text-xs text-alba-ink-3">Aplicación de escritorio offline para estudio bíblico, gestión de bosquejos, reproducción de alabanzas (audio y PPTX) y proyección en vivo en múltiples pantallas.</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-alba-accent text-alba-accent-ink text-xs font-mono font-bold">v1.0.0</span>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-[11px] font-bold uppercase tracking-wider text-alba-ink-2">Actualizaciones</h4>
+                <p class="text-[11px] text-alba-ink-3">Busca versiones firmadas en GitHub Releases o instala un instalador local (.exe) sin internet.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="btnCheckUpdates" type="button" class="px-3 py-1.5 rounded-lg bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-xs font-semibold">
+                  Buscar actualizaciones
+                </button>
+                <button id="btnInstallUpdateFromFile" type="button" class="px-3 py-1.5 rounded-lg bg-alba-elevated hover:bg-alba-hover border border-alba-border text-alba-ink text-xs font-semibold">
+                  Instalar desde archivo (.exe)
+                </button>
+              </div>
+            </div>
+            <button id="btnDownloadInstallUpdate" type="button" class="hidden w-full py-2 px-3 rounded-lg bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-xs font-semibold">
+              Descargar e instalar
+            </button>
+            <div id="updateProgressWrap" class="hidden space-y-1">
+              <div class="w-full h-2 rounded-full bg-alba-inset overflow-hidden">
+                <div id="updateProgressBar" class="h-full bg-alba-accent transition-[width] duration-150" style="width: 0%"></div>
+              </div>
+              <span id="updateProgressLabel" class="block text-[10px] font-mono text-alba-ink-3 text-right tabular-nums">0%</span>
+            </div>
+            <p id="updateStatusMsg" class="text-[11px] text-alba-ink-3">Sin comprobaciones recientes.</p>
+            <label class="flex items-center gap-2 text-xs text-alba-ink-2 cursor-pointer">
+              <input autocomplete="off" id="cfgAutoCheckUpdates" type="checkbox" class="rounded" />
+              <span>Buscar actualizaciones al iniciar (si hay conexión a internet)</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border space-y-1">
+              <h4 class="text-[11px] font-bold uppercase tracking-wider text-alba-ink-2">Autor original</h4>
+              <p class="font-bold text-alba-ink">Dante Medellín</p>
+              <p class="text-alba-ink-3">Iglesia de Cristo en Miguel Alemán.</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-alba-inset/40 border border-alba-border space-y-1">
+              <h4 class="text-[11px] font-bold uppercase tracking-wider text-alba-ink-2">Herramientas</h4>
+              <p class="text-alba-ink-3">Tauri 2, Rust, Vite, Tailwind CSS, JavaScript, JSZip, IndexedDB y Vitest.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="px-4 py-2.5 border-t border-alba-border bg-alba-panel flex items-center justify-between shrink-0">
+      <span id="cfgAppVersionLabel" class="text-[11px] font-mono text-alba-ink-3">Keryx • Versión 1.0.0</span>
+      <button id="btnDoneSettings" type="button" class="px-4 py-1.5 rounded-lg bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-xs font-semibold">
+        Listo
+      </button>
+    </div>
+  </dialog>
+
+  <!-- DIALOG NATIVO: GUARDAR PERFIL -->
+  <dialog id="saveProfileModal" class="alba-dialog w-[min(440px,94vw)] p-4 space-y-3" closedby="any" aria-labelledby="saveProfileTitle">
+    <div class="flex items-center justify-between">
+      <h2 id="saveProfileTitle" class="text-sm font-bold text-alba-ink">Guardar Perfil de Proyección</h2>
+      <button id="btnCloseProfileModal" type="button" aria-label="Cerrar" class="p-1 rounded-md text-alba-ink-3 hover:text-alba-ink"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <div class="space-y-2.5">
+      <label class="block">
+        <span class="block text-xs text-alba-ink-2 mb-1">Nombre del perfil</span>
+        <input autocomplete="off" id="profileNameInput" type="text" placeholder="Ej. Culto Dominical 16:9 / Vigilia Oscura"
+          class="w-full bg-alba-inset border border-alba-border rounded-lg px-3 py-2 text-xs text-alba-ink focus:border-alba-accent focus:outline-none" />
+      </label>
+      <div class="space-y-1.5">
+        <span class="block text-xs font-semibold text-alba-ink-2">Alcance</span>
+        <label class="flex items-start gap-2 p-2.5 rounded-lg border border-alba-border bg-alba-inset/40 cursor-pointer">
+          <input autocomplete="off" type="radio" name="profileScope" value="visual" checked class="mt-0.5" />
+          <span><strong class="block text-xs">Solo aspecto visual</strong><span class="block text-[11px] text-alba-ink-3">Fondo, tipografía, tamaños, alineación, márgenes y aspecto.</span></span>
+        </label>
+        <label class="flex items-start gap-2 p-2.5 rounded-lg border border-alba-border bg-alba-inset/40 cursor-pointer">
+          <input autocomplete="off" type="radio" name="profileScope" value="full" class="mt-0.5" />
+          <span><strong class="block text-xs">Configuración completa</strong><span class="block text-[11px] text-alba-ink-3">Incluye esquinas, encabezado, pie, mini timer y proyección dual.</span></span>
+        </label>
+      </div>
+      <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+        <input autocomplete="off" id="profileDefaultCheckbox" type="checkbox" class="rounded" />
+        <span>Usar como perfil predeterminado al iniciar</span>
+      </label>
+    </div>
+    <div class="flex justify-end gap-2 pt-1">
+      <button id="btnCancelProfileModal" type="button" class="px-3 py-1.5 rounded-lg bg-alba-elevated border border-alba-border text-xs font-semibold">Cancelar</button>
+      <button id="btnSaveProfileConfirm" type="button" class="px-3 py-1.5 rounded-lg bg-alba-accent text-alba-accent-ink text-xs font-semibold">Guardar perfil</button>
+    </div>
+  </dialog>
+
+  <!-- DIALOG NATIVO: DIAPOSITIVA PERSONALIZADA -->
+  <dialog id="customSlideModal" class="alba-dialog w-[min(460px,94vw)] p-4 space-y-3" closedby="any" aria-labelledby="customSlideModalTitle">
+    <div class="flex items-center justify-between">
+      <h2 id="customSlideModalTitle" class="text-sm font-bold text-alba-ink">Nueva Diapositiva</h2>
+      <button id="btnCloseSlideModal" type="button" aria-label="Cerrar" class="p-1 rounded-md text-alba-ink-3 hover:text-alba-ink"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <div class="space-y-2">
+      <label class="block">
+        <span class="block text-xs text-alba-ink-2 mb-1">Etiqueta / Subtítulo (opcional)</span>
+        <input autocomplete="off" id="customSlideSub" type="text" placeholder="Ej. Punto 1 • Introducción"
+          class="w-full bg-alba-inset border border-alba-border rounded-lg px-3 py-1.5 text-xs text-alba-ink focus:border-alba-accent focus:outline-none" />
+      </label>
+      <label class="block">
+        <span class="block text-xs text-alba-ink-2 mb-1">Texto principal</span>
+        <textarea autocomplete="off" id="customSlideText" rows="3" placeholder="Escribe el título o idea clave..."
+          class="w-full bg-alba-inset border border-alba-border rounded-lg px-3 py-2 text-xs text-alba-ink focus:border-alba-accent focus:outline-none"></textarea>
+      </label>
+    </div>
+    <div class="flex justify-end gap-2">
+      <button id="btnCancelSlideModal" type="button" class="px-3 py-1.5 rounded-lg bg-alba-elevated border border-alba-border text-xs font-semibold">Cancelar</button>
+      <button id="btnSaveSlideModal" type="button" class="px-3 py-1.5 rounded-lg bg-alba-accent text-alba-accent-ink text-xs font-semibold">Agregar</button>
+    </div>
+  </dialog>
+
+  <!-- DIALOG NATIVO: ALERT / CONFIRM / PROMPT -->
+  <dialog id="appDialogModal" class="alba-dialog w-[min(420px,94vw)] p-4 space-y-3" aria-labelledby="appDialogTitle">
+    <div class="flex items-center justify-between gap-2">
+      <h2 id="appDialogTitle" class="text-sm font-bold text-alba-ink">Confirmar</h2>
+      <button id="btnCloseAppDialog" type="button" aria-label="Cerrar" class="p-1 rounded-md text-alba-ink-3 hover:text-alba-ink">×</button>
+    </div>
+    <p id="appDialogMessage" class="text-xs text-alba-ink-2 leading-relaxed whitespace-pre-line"></p>
+    <input autocomplete="off" id="appDialogInput" type="text" class="hidden w-full bg-alba-inset border border-alba-border rounded-lg px-3 py-1.5 text-xs text-alba-ink focus:border-alba-accent focus:outline-none" />
+    <div class="flex justify-end gap-2 pt-1">
+      <button id="btnCancelAppDialog" type="button" class="px-3 py-1.5 rounded-lg bg-alba-elevated border border-alba-border text-xs font-semibold">Cancelar</button>
+      <button id="btnConfirmAppDialog" type="button" class="px-3 py-1.5 rounded-lg bg-alba-accent text-alba-accent-ink text-xs font-semibold">Aceptar</button>
+    </div>
+  </dialog>
+
+  <!-- DIALOG NATIVO: NOVEDADES -->
+  <dialog id="changelogModal" class="alba-dialog w-[min(480px,94vw)] p-4 space-y-3" closedby="any" aria-labelledby="changelogTitle">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="px-2 py-0.5 rounded-full bg-alba-accent text-alba-accent-ink text-[10px] font-mono font-bold">v1.0.0</span>
+        <h2 id="changelogTitle" class="text-sm font-bold text-alba-ink">Bienvenido a Keryx</h2>
+      </div>
+      <button id="btnCloseChangelog" type="button" aria-label="Cerrar novedades" class="p-1 rounded-md hover:bg-alba-hover text-alba-ink-3">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <ul class="text-xs text-alba-ink-2 space-y-1.5 list-disc pl-4 leading-relaxed">
+      <li><strong>Diseño para pantallas ≤1080p:</strong> barra superior de una sola línea, monitor de vista previa siempre fijo e inspector en pestañas.</li>
+      <li><strong>Rendimiento offline:</strong> sin blur pesado, búsqueda instantánea con debounce y menor uso de RAM en audio/PPTX.</li>
+      <li><strong>Proyección inmediata:</strong> 1 clic en un versículo proyecta al instante; botón <code>+</code> para enviarlo al Estudio.</li>
+      <li><strong>Diálogos nativos accesibles:</strong> todos los modales usan <code>&lt;dialog&gt;</code> con navegación por teclado y foco nativo.</li>
+    </ul>
+    <div class="flex justify-end pt-1">
+      <button id="btnContinueChangelog" type="button" class="px-3.5 py-1.5 rounded-lg bg-alba-accent text-alba-accent-ink text-xs font-semibold">Continuar</button>
+    </div>
+  </dialog>
+
+  <!-- DIALOG NATIVO: SETUP INICIAL -->
+  <dialog id="initialSetupModal" class="alba-dialog w-[min(460px,94vw)] p-4 space-y-3.5" closedby="any" aria-labelledby="initialSetupTitle">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span id="setupStepBadge" class="px-2 py-0.5 rounded-full bg-alba-accent text-alba-accent-ink text-[10px] font-bold">Paso 1 de 3</span>
+        <h2 id="initialSetupTitle" class="text-sm font-bold text-alba-ink">Configuración Inicial</h2>
+      </div>
+      <button id="btnCloseInitialSetup" type="button" aria-label="Cerrar setup" class="p-1 rounded-md hover:bg-alba-hover text-alba-ink-3">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div data-setup-step="0" class="space-y-2.5">
+      <p class="text-xs text-alba-ink-2">Elige el tema visual de tu consola:</p>
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" data-theme-mode="light" data-active="true" aria-pressed="true" class="theme-mode-card p-2.5 rounded-xl border text-left text-xs font-bold inline-flex items-center gap-1.5">
+          <span>Claro</span>
+        </button>
+        <button type="button" data-theme-mode="dark" data-active="false" aria-pressed="false" class="theme-mode-card p-2.5 rounded-xl border text-left text-xs font-bold inline-flex items-center gap-1.5">
+          <span>Oscuro</span>
+        </button>
+        <button type="button" data-theme-mode="system" data-active="false" aria-pressed="false" class="theme-mode-card p-2.5 rounded-xl border text-left text-xs font-bold inline-flex items-center gap-1.5">
+          <span>Sistema</span>
+        </button>
+      </div>
+    </div>
+
+    <div data-setup-step="1" class="hidden space-y-2.5">
+      <p class="text-xs text-alba-ink-2">Activa una de las 19 Biblias offline incluidas o importa tu archivo .JSON:</p>
+      <button id="btnSetupOpenBibles" type="button" class="w-full py-2 px-3 rounded-lg bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-xs font-semibold">
+        Abrir gestor de Biblias
+      </button>
+    </div>
+
+    <div data-setup-step="2" class="hidden space-y-2.5">
+      <p class="text-xs text-alba-ink-2">Detecta tus pantallas externas para proyectar:</p>
+      <button id="btnSetupDetectMonitors" type="button" class="w-full py-2 px-3 rounded-lg bg-alba-accent hover:bg-alba-accent-hover text-alba-accent-ink text-xs font-semibold">
+        Detectar pantallas
+      </button>
+    </div>
+
+    <div class="flex items-center justify-between pt-2 border-t border-alba-border">
+      <button id="btnSkipInitialSetup" type="button" class="text-[11px] font-semibold text-alba-ink-3 hover:text-alba-ink">Omitir</button>
+      <div class="flex items-center gap-2">
+        <button id="btnSetupPrev" type="button" class="px-3 py-1.5 rounded-lg bg-alba-elevated border border-alba-border text-xs font-semibold disabled:opacity-40">Anterior</button>
+        <button id="btnSetupNext" type="button" class="px-3 py-1.5 rounded-lg bg-alba-accent text-alba-accent-ink text-xs font-semibold">Siguiente</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- GUÍA INTERACTIVA (ONBOARDING) -->
+  <div id="onboardingOverlay" class="hidden fixed inset-0 z-[70] bg-black/50">
+    <div id="onboardingSpotlight" class="hidden fixed rounded-xl border-2 border-alba-accent pointer-events-none shadow-[0_0_0_9999px_rgba(0,0,0,0.42)]"></div>
+    <div id="onboardingCard" class="fixed z-10 w-[330px] max-w-[calc(100vw-24px)] bg-alba-panel border border-alba-border-strong rounded-xl p-3.5 shadow-2xl space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <span id="onboardingStepBadge" class="px-2 py-0.5 rounded-full bg-alba-accent text-alba-accent-ink text-[10px] font-bold">Paso 1 de 6</span>
+        <button id="btnSkipOnboarding" type="button" class="text-[11px] font-semibold text-alba-ink-3 hover:text-alba-ink">Saltar guía</button>
+      </div>
+      <div class="space-y-1">
+        <h4 id="onboardingStepTitle" class="text-sm font-bold text-alba-ink"></h4>
+        <p id="onboardingStepDesc" class="text-xs text-alba-ink-2 leading-relaxed"></p>
+        <p id="onboardingHiddenNotice" class="hidden text-[11px] font-medium px-2 py-1 rounded-lg bg-alba-accent-soft text-alba-ink border border-alba-accent/30"></p>
+      </div>
+      <div class="flex items-center justify-between pt-1">
+        <button id="btnOnboardingPrev" type="button" class="px-2.5 py-1 rounded-lg bg-alba-elevated border border-alba-border text-xs font-semibold disabled:opacity-40">Anterior</button>
+        <button id="btnOnboardingNext" type="button" class="px-3 py-1 rounded-lg bg-alba-accent text-alba-accent-ink text-xs font-semibold">Siguiente</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" role="status" aria-live="polite" class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

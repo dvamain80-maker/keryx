@@ -1,0 +1,407 @@
+@import './tokens.css';
+@import './stage.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: var(--alba-canvas);
+    color: var(--alba-ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  [role="button"]:focus-visible,
+  [role="combobox"]:focus-visible {
+    outline: 2px solid var(--alba-accent);
+    outline-offset: 2px;
+  }
+
+  /* Ocultar flechas de subir/bajar en campos numéricos */
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+}
+
+/* Evita desfases visuales al cambiar de tema */
+html.alba-theme-switching,
+html.alba-theme-switching *,
+html.alba-theme-switching *::before,
+html.alba-theme-switching *::after {
+  transition: none !important;
+}
+
+/* Scroll regions optimizadas sin saltos de layout */
+.alba-scroll {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+/* Etiqueta vertical para rieles colapsados en escritorio */
+.vertical-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+/* Reordenamiento Drag & Drop */
+.drag-grip {
+  cursor: grab;
+  touch-action: none;
+}
+.drag-grip:active {
+  cursor: grabbing;
+}
+
+.panel-dragging {
+  opacity: 0.55;
+  transform: scale(0.99);
+}
+
+.collapsible-panel {
+  position: relative;
+}
+
+.panel-drop-before::after,
+.panel-drop-after::after,
+.panel-drop-top::after,
+.panel-drop-bottom::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--alba-accent) 6%, transparent);
+}
+
+.panel-drop-before::after {
+  box-shadow: inset 4px 0 0 0 var(--alba-accent);
+}
+.panel-drop-after::after {
+  box-shadow: inset -4px 0 0 0 var(--alba-accent);
+}
+.panel-drop-top::after {
+  box-shadow: inset 0 4px 0 0 var(--alba-accent);
+}
+.panel-drop-bottom::after {
+  box-shadow: inset 0 -4px 0 0 var(--alba-accent);
+}
+
+/* Foco activo de panel y divisores */
+.section-focused {
+  border-color: var(--alba-accent) !important;
+  box-shadow: 0 0 0 1px var(--alba-accent-soft);
+}
+
+.section-resizer {
+  width: 8px;
+  flex: 0 0 8px;
+  cursor: col-resize;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+.section-resizer-bar {
+  width: 2px;
+  height: 36px;
+  border-radius: 9999px;
+  background: var(--alba-border-strong);
+  transition: background-color 140ms ease, height 140ms ease;
+}
+.section-resizer:hover .section-resizer-bar,
+.section-resizer.resizing .section-resizer-bar {
+  background: var(--alba-accent);
+  height: 64px;
+}
+.section-spacer {
+  width: 8px;
+  flex: 0 0 8px;
+}
+
+/* Contenedor responsivo de cada panel (container queries) */
+@media (min-width: 1024px) {
+  .collapsible-panel {
+    container: panel / inline-size;
+  }
+}
+
+.verse-cmp-grid {
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+}
+
+@container panel (max-width: 420px) {
+  .verse-cmp-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@container panel (max-width: 340px) {
+  .panel-compact-hide {
+    display: none !important;
+  }
+}
+
+@container panel (max-width: 290px) {
+  .panel-ultra-hide {
+    display: none !important;
+  }
+}
+
+/* Chips de sección en la barra superior */
+.header-section-chip[data-state="open"] {
+  background: var(--alba-panel);
+  color: var(--alba-ink);
+  border-color: var(--alba-border-strong);
+}
+.header-section-chip[data-state="focused"] {
+  background: var(--alba-accent-soft);
+  color: var(--alba-accent);
+  border-color: var(--alba-accent);
+}
+.header-section-chip[data-state="collapsed"] {
+  background: transparent;
+  color: var(--alba-ink-3);
+  border-color: transparent;
+}
+.header-section-chip[data-state="hidden"] {
+  background: transparent;
+  color: var(--alba-ink-muted);
+  border-color: transparent;
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+/* Tarjetas de tema */
+.theme-mode-card[data-active="true"] {
+  background: var(--alba-accent);
+  color: var(--alba-accent-ink);
+  border-color: var(--alba-accent);
+}
+.theme-mode-card[data-active="false"] {
+  background: var(--alba-elevated);
+  color: var(--alba-ink);
+  border-color: var(--alba-border);
+}
+.theme-mode-card[data-active="false"]:hover {
+  border-color: var(--alba-border-strong);
+  background: var(--alba-hover);
+}
+
+/* Anillo de resaltado para la guía interactiva (onboarding) */
+.onboarding-highlight-ring {
+  position: relative;
+  z-index: 72 !important;
+  box-shadow: 0 0 0 2px var(--alba-accent), 0 0 0 6px var(--alba-accent-soft) !important;
+}
+
+/* Animaciones ligeras solo GPU (transform/opacity) */
+@keyframes albaPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes albaPopOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  .header-section-chip {
+    transition-property: transform, background-color, border-color, color, opacity;
+    transition-duration: 140ms;
+    transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  button:not(:disabled):not(.alba-select-trigger):not(.alba-select-option):active {
+    transform: scale(0.97);
+  }
+
+  #presentDropdownMenu:not(.hidden),
+  .floating-context-menu,
+  #pickerPanelBook:not(.hidden),
+  #pickerPanelChapter:not(.hidden),
+  #pickerPanelVerse:not(.hidden),
+  #onboardingCard {
+    transform-origin: top center;
+    animation: albaPopIn 150ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  }
+
+  #presentDropdownMenu.is-closing,
+  .floating-context-menu.is-closing,
+  #pickerPanelBook.is-closing,
+  #pickerPanelChapter.is-closing,
+  #pickerPanelVerse.is-closing {
+    animation: albaPopOut 120ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+    pointer-events: none;
+  }
+
+  .slide-fade {
+    transition: opacity 200ms ease, transform 200ms ease;
+  }
+}
+
+/* Native <dialog> — :where() mantiene especificidad 0 para que p-4/p-0 de Tailwind ganen */
+@layer components {
+  :where(dialog.alba-dialog) {
+    padding: 0;
+    border: 1px solid var(--alba-border-strong);
+    border-radius: 16px;
+    background: var(--alba-panel);
+    color: var(--alba-ink);
+    box-shadow: var(--alba-shadow-pop);
+    max-height: 90dvh;
+    max-width: calc(100vw - 24px);
+    margin: auto;
+    overflow: hidden;
+  }
+
+  dialog.alba-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  dialog.alba-dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog.alba-dialog::backdrop {
+    background: var(--alba-backdrop);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+}
+
+/* Custom Select Trigger */
+.alba-select-trigger {
+  cursor: pointer;
+  user-select: none;
+  background: var(--alba-elevated);
+  border: 1px solid var(--alba-border-strong);
+  color: var(--alba-ink);
+}
+.alba-select-trigger:hover {
+  border-color: var(--alba-accent);
+}
+.alba-select-trigger[aria-expanded="true"] {
+  border-color: var(--alba-accent);
+  box-shadow: 0 0 0 2px var(--alba-accent-soft);
+}
+.alba-select-trigger[aria-expanded="true"] .alba-select-chevron {
+  transform: rotate(180deg);
+}
+
+/* Custom Range Sliders unificados con tokens Alba */
+.alba-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 9999px;
+  outline: none;
+  cursor: pointer;
+  background: linear-gradient(
+    to right,
+    var(--alba-accent) 0%,
+    var(--alba-accent) var(--range-pct, 0%),
+    var(--alba-inset) var(--range-pct, 0%),
+    var(--alba-inset) 100%
+  );
+}
+
+.alba-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--alba-elevated);
+  border: 2px solid var(--alba-accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+
+.alba-range::-webkit-slider-thumb:hover {
+  box-shadow: 0 0 0 4px var(--alba-accent-soft);
+}
+
+.alba-range:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.alba-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--alba-elevated);
+  border: 2px solid var(--alba-accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+
+/* Botones de transporte en Proyección */
+.stage-transport-btn[aria-pressed="true"] {
+  background: var(--alba-accent);
+  color: var(--alba-accent-ink);
+  border-color: var(--alba-accent);
+}
+.stage-transport-btn[data-variant="laser"][aria-pressed="true"] {
+  background: var(--alba-live);
+  color: #ffffff;
+  border-color: var(--alba-live);
+}
+.stage-transport-btn[data-variant="black"][aria-pressed="true"] {
+  background: #171412;
+  color: #ffffff;
+  border-color: #171412;
+}
+:root.dark .stage-transport-btn[data-variant="black"][aria-pressed="true"] {
+  background: #F3EDE4;
+  color: #171412;
+  border-color: #F3EDE4;
+}
+
+/* Text truncation helpers */
+.alba-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-clamp: 2;
+  overflow: clip;
+}

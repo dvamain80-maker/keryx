@@ -1,0 +1,20 @@
+# Dependencias y compilaciones
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+
+# Archivos de Biblias locales (excluidos del repositorio por derechos de autor)
+src-tauri/resources/bibles/*.json
+
+# Claves privadas y secretos (NUNCA subir)
+*.key
+*.pem
+.env
+.env.*
+
+# Archivos locales / temporales
+*.log
+self-test-report.json
+.DS_Store
+Thumbs.db

@@ -1,0 +1,96 @@
+/* =========================================================
+   ALBA DESIGN TOKENS
+   Light: "Pergamino / Estudio"
+   Dark:  "Cabina / Santuario"
+   ========================================================= */
+
+:root {
+  color-scheme: light;
+
+  --alba-canvas: #F4F1EA;
+  --alba-panel: #FCFBF8;
+  --alba-elevated: #FFFFFF;
+  --alba-inset: #EAE5DB;
+  --alba-hover: #EFEAE0;
+  --alba-border: rgba(58, 42, 28, 0.12);
+  --alba-border-strong: rgba(58, 42, 28, 0.22);
+
+  --alba-ink: #1F1914;
+  --alba-ink-2: #594B3E;
+  --alba-ink-3: #7A6B5C;
+  --alba-ink-muted: #9A8C7D;
+
+  --alba-accent: #8F5220;
+  --alba-accent-hover: #734017;
+  --alba-accent-soft: rgba(143, 82, 32, 0.12);
+  --alba-accent-ink: #FCFBF8;
+
+  --alba-live: #C92A2A;
+  --alba-freeze: #0B6E99;
+  --alba-danger: #B91C1C;
+  --alba-danger-soft: rgba(185, 28, 28, 0.10);
+
+  --alba-scrollbar-thumb: rgba(58, 42, 28, 0.24);
+  --alba-scrollbar-thumb-hover: rgba(58, 42, 28, 0.38);
+  --alba-shadow-panel: 0 1px 2px rgba(31, 25, 20, 0.05);
+  --alba-shadow-pop: 0 12px 32px rgba(31, 25, 20, 0.14), 0 0 0 1px var(--alba-border);
+  --alba-backdrop: rgba(18, 14, 10, 0.56);
+
+  accent-color: var(--alba-accent);
+  scrollbar-color: var(--alba-scrollbar-thumb) transparent;
+  scrollbar-width: thin;
+}
+
+:root.dark {
+  color-scheme: dark;
+
+  --alba-canvas: #12100E;
+  --alba-panel: #1B1714;
+  --alba-elevated: #241F1B;
+  --alba-inset: #0E0C0A;
+  --alba-hover: #2C2621;
+  --alba-border: rgba(243, 237, 228, 0.09);
+  --alba-border-strong: rgba(243, 237, 228, 0.18);
+
+  --alba-ink: #F3EDE4;
+  --alba-ink-2: #C2B6A8;
+  --alba-ink-3: #96897B;
+  --alba-ink-muted: #6E6358;
+
+  --alba-accent: #D98A3C;
+  --alba-accent-hover: #E59D54;
+  --alba-accent-soft: rgba(217, 138, 60, 0.16);
+  --alba-accent-ink: #17110B;
+
+  --alba-live: #EF4444;
+  --alba-freeze: #38BDF8;
+  --alba-danger: #F87171;
+  --alba-danger-soft: rgba(248, 113, 113, 0.14);
+
+  --alba-scrollbar-thumb: rgba(243, 237, 228, 0.18);
+  --alba-scrollbar-thumb-hover: rgba(243, 237, 228, 0.30);
+  --alba-shadow-panel: 0 0 0 1px var(--alba-border);
+  --alba-shadow-pop: 0 16px 36px rgba(0, 0, 0, 0.48), 0 0 0 1px var(--alba-border-strong);
+  --alba-backdrop: rgba(8, 6, 4, 0.68);
+}
+
+/* Fallback WebKit para navegadores sin scrollbar-color */
+@supports not (scrollbar-color: auto) {
+  * {
+    scrollbar-width: auto;
+  }
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--alba-scrollbar-thumb);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--alba-scrollbar-thumb-hover);
+  }
+}

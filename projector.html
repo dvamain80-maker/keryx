@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Keryx — Proyector</title>
+  <link rel="icon" type="image/png" href="/keryx-icon.png" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+</head>
+<body class="w-screen h-screen bg-black flex items-center justify-center overflow-hidden m-0 p-0">
+  <div id="projAspectFrame" class="relative overflow-hidden bg-black flex items-center justify-center">
+    <div id="projStage" class="stage-canvas">
+      <div id="projBgImage" class="hidden stage-bg-layer"></div>
+      <div id="projBgOverlay" class="hidden stage-bg-overlay"></div>
+      <img id="projPptxImage" class="hidden stage-pptx-full-img" alt="" />
+      <div id="projPptxLayer" class="hidden stage-pptx-layer"></div>
+
+      <div id="projTopBar" class="hidden stage-top-bar">
+        <div id="projSlotTopLeft" class="stage-corner-slot stage-corner-left">
+          <div id="projHeader" class="stage-header-text"></div>
+        </div>
+        <div id="projSlotTopRight" class="stage-corner-slot stage-corner-right"></div>
+      </div>
+
+      <div id="projCenterZone" class="stage-center-zone">
+        <div id="projSlideContent" class="slide-fade stage-slide-content">
+          <p id="projRefTop" class="hidden stage-ref-top"></p>
+          <div id="projTextContainer" class="stage-text-body leading-relaxed"></div>
+          <p id="projRefBottom" class="hidden stage-ref-bottom"></p>
+        </div>
+
+        <div id="projTimerContent" class="hidden slide-fade stage-timer-wrap">
+          <p id="projTimerLabel" class="stage-timer-label">TIEMPO</p>
+          <p id="projTimerClock" class="stage-timer-clock">05:00</p>
+          <div class="stage-timer-track">
+            <div id="projTimerBar" class="stage-timer-bar" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="projBottomBar" class="hidden stage-bottom-bar">
+        <div id="projSlotBottomLeft" class="stage-corner-slot stage-corner-left"></div>
+        <div id="projSlotBottomRight" class="stage-corner-slot stage-corner-right">
+          <div id="projFooter" class="stage-footer-text"></div>
+        </div>
+      </div>
+
+      <div id="projMiniTimer" class="hidden stage-mini-timer"></div>
+      <div id="projVersionCorner" class="hidden stage-version-corner"></div>
+      <div id="projLaserDot" class="hidden stage-laser-dot"></div>
+      <div id="projBlackout" class="hidden stage-blackout"></div>
+    </div>
+  </div>
+
+  <div id="projFsHint" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full bg-black/80 text-white/90 text-xs font-sans border border-white/15 shadow-lg transition-opacity duration-300 pointer-events-none">
+    Haz doble clic o presiona F para pantalla completa
+  </div>
+
+  <script type="module" src="/src/projectorMain.js"></script>
+</body>
+</html>

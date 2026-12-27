@@ -1,0 +1,115 @@
+@import "@fontsource/merriweather/latin-400.css";
+@import "@fontsource/merriweather/latin-400-italic.css";
+@import "@fontsource/merriweather/latin-700.css";
+@import "@fontsource/merriweather/latin-700-italic.css";
+@import "@fontsource/merriweather/latin-ext-400.css";
+@import "@fontsource/merriweather/latin-ext-400-italic.css";
+@import "@fontsource/merriweather/latin-ext-700.css";
+@import "@fontsource/merriweather/latin-ext-700-italic.css";
+
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-700.css";
+@import "@fontsource/inter/latin-ext-400.css";
+@import "@fontsource/inter/latin-ext-500.css";
+@import "@fontsource/inter/latin-ext-700.css";
+
+@import "@fontsource/playfair-display/latin-400.css";
+@import "@fontsource/playfair-display/latin-400-italic.css";
+@import "@fontsource/playfair-display/latin-700.css";
+@import "@fontsource/playfair-display/latin-700-italic.css";
+@import "@fontsource/playfair-display/latin-ext-400.css";
+@import "@fontsource/playfair-display/latin-ext-400-italic.css";
+@import "@fontsource/playfair-display/latin-ext-700.css";
+@import "@fontsource/playfair-display/latin-ext-700-italic.css";
+
+@import "@fontsource/lora/latin-400.css";
+@import "@fontsource/lora/latin-400-italic.css";
+@import "@fontsource/lora/latin-700.css";
+@import "@fontsource/lora/latin-700-italic.css";
+@import "@fontsource/lora/latin-ext-400.css";
+@import "@fontsource/lora/latin-ext-400-italic.css";
+@import "@fontsource/lora/latin-ext-700.css";
+@import "@fontsource/lora/latin-ext-700-italic.css";
+
+@import "@fontsource/libre-baskerville/latin-400.css";
+@import "@fontsource/libre-baskerville/latin-400-italic.css";
+@import "@fontsource/libre-baskerville/latin-700.css";
+@import "@fontsource/libre-baskerville/latin-ext-400.css";
+@import "@fontsource/libre-baskerville/latin-ext-400-italic.css";
+@import "@fontsource/libre-baskerville/latin-ext-700.css";
+
+@import "@fontsource/crimson-pro/latin-400.css";
+@import "@fontsource/crimson-pro/latin-400-italic.css";
+@import "@fontsource/crimson-pro/latin-700.css";
+@import "@fontsource/crimson-pro/latin-700-italic.css";
+@import "@fontsource/crimson-pro/latin-ext-400.css";
+@import "@fontsource/crimson-pro/latin-ext-400-italic.css";
+@import "@fontsource/crimson-pro/latin-ext-700.css";
+@import "@fontsource/crimson-pro/latin-ext-700-italic.css";
+
+@import "@fontsource/eb-garamond/latin-400.css";
+@import "@fontsource/eb-garamond/latin-400-italic.css";
+@import "@fontsource/eb-garamond/latin-700.css";
+@import "@fontsource/eb-garamond/latin-700-italic.css";
+@import "@fontsource/eb-garamond/latin-ext-400.css";
+@import "@fontsource/eb-garamond/latin-ext-400-italic.css";
+@import "@fontsource/eb-garamond/latin-ext-700.css";
+@import "@fontsource/eb-garamond/latin-ext-700-italic.css";
+
+@import "@fontsource/cinzel/latin-400.css";
+@import "@fontsource/cinzel/latin-500.css";
+@import "@fontsource/cinzel/latin-700.css";
+@import "@fontsource/cinzel/latin-ext-400.css";
+@import "@fontsource/cinzel/latin-ext-500.css";
+@import "@fontsource/cinzel/latin-ext-700.css";
+
+@import "@fontsource/roboto/latin-400.css";
+@import "@fontsource/roboto/latin-400-italic.css";
+@import "@fontsource/roboto/latin-700.css";
+@import "@fontsource/roboto/latin-700-italic.css";
+@import "@fontsource/roboto/latin-ext-400.css";
+@import "@fontsource/roboto/latin-ext-400-italic.css";
+@import "@fontsource/roboto/latin-ext-700.css";
+@import "@fontsource/roboto/latin-ext-700-italic.css";
+
+@import "@fontsource/open-sans/latin-400.css";
+@import "@fontsource/open-sans/latin-400-italic.css";
+@import "@fontsource/open-sans/latin-700.css";
+@import "@fontsource/open-sans/latin-700-italic.css";
+@import "@fontsource/open-sans/latin-ext-400.css";
+@import "@fontsource/open-sans/latin-ext-400-italic.css";
+@import "@fontsource/open-sans/latin-ext-700.css";
+@import "@fontsource/open-sans/latin-ext-700-italic.css";
+
+@import "@fontsource/montserrat/latin-400.css";
+@import "@fontsource/montserrat/latin-400-italic.css";
+@import "@fontsource/montserrat/latin-700.css";
+@import "@fontsource/montserrat/latin-700-italic.css";
+@import "@fontsource/montserrat/latin-ext-400.css";
+@import "@fontsource/montserrat/latin-ext-400-italic.css";
+@import "@fontsource/montserrat/latin-ext-700.css";
+@import "@fontsource/montserrat/latin-ext-700-italic.css";
+
+@import "@fontsource/lato/latin-400.css";
+@import "@fontsource/lato/latin-400-italic.css";
+@import "@fontsource/lato/latin-700.css";
+@import "@fontsource/lato/latin-700-italic.css";
+@import "@fontsource/lato/latin-ext-400.css";
+@import "@fontsource/lato/latin-ext-400-italic.css";
+@import "@fontsource/lato/latin-ext-700.css";
+@import "@fontsource/lato/latin-ext-700-italic.css";
+
+@import "@fontsource/poppins/latin-400.css";
+@import "@fontsource/poppins/latin-400-italic.css";
+@import "@fontsource/poppins/latin-700.css";
+@import "@fontsource/poppins/latin-700-italic.css";
+@import "@fontsource/poppins/latin-ext-400.css";
+@import "@fontsource/poppins/latin-ext-400-italic.css";
+@import "@fontsource/poppins/latin-ext-700.css";
+@import "@fontsource/poppins/latin-ext-700-italic.css";
+
+@import "@fontsource/oswald/latin-400.css";
+@import "@fontsource/oswald/latin-700.css";
+@import "@fontsource/oswald/latin-ext-400.css";
+@import "@fontsource/oswald/latin-ext-700.css";

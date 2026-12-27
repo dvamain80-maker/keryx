@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Identificación de Pantalla — Keryx</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #241C16 0%, #120E0B 100%);
+      color: #F3EDE4;
+      user-select: none;
+    }
+    .wrap {
+      width: 100%;
+      height: 100%;
+      border: 3px solid #D98A3C;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 20px 28px;
+      background: radial-gradient(circle at top right, rgba(217, 138, 60, 0.2), transparent 65%);
+    }
+    .num {
+      width: 82px;
+      height: 82px;
+      border-radius: 18px;
+      background: #D98A3C;
+      color: #17110B;
+      font-size: 46px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .meta {
+      min-width: 0;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .badge {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(217, 138, 60, 0.22);
+      color: #F3D1AA;
+    }
+    .name {
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .res {
+      font-size: 12px;
+      opacity: 0.78;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="idNum" class="num">1</div>
+    <div class="meta">
+      <span id="idBadge" class="badge">Pantalla</span>
+      <div id="idName" class="name">Pantalla</div>
+      <div id="idRes" class="res">1280 × 720</div>
+    </div>
+  </div>
+  <script type="module" src="/src/identifyMain.js"></script>
+</body>
+</html>
